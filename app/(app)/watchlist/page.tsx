@@ -11,7 +11,10 @@ import MarketMovers from "@/components/MarketMovers";
 import StockSearch from "@/components/StockSearch";
 import { fetchQuote } from "@/lib/quotes";
 import type { CanaryStatus, StockSearchResult, WatchlistItem } from "@/types";
-import { resolveHoldingCanary } from "@/lib/canary";
+import { hasPosition, resolveHoldingCanary } from "@/lib/canary";
+import { cleanTicker } from "@/lib/ticker";
+import { forgetPendingAdd, readPendingAdd } from "@/lib/pendingAdd";
+import type { User } from "@supabase/supabase-js";
 import { calculatePnL } from "@/lib/utils";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { AppPage, Masthead, SectionLabel } from "@/components/AppPage";
@@ -113,6 +116,13 @@ const CELL = {
   pnl: "col-start-3 row-start-2 lg:col-start-4 lg:row-start-1 lg:row-span-2 xl:col-start-6 text-right",
   pct: "col-start-4 row-start-2 lg:col-start-5 lg:row-start-1 lg:row-span-2 xl:col-start-7 text-right",
   remove: "col-start-4 row-start-1 lg:col-start-6 lg:row-span-2 xl:col-start-8 text-right",
+  // No cost yet: the prompt takes a line of its own under the reason on
+  // phones, and the P&L columns (plus shares and cost on xl) from lg up.
+  // Start and end lines, not spans: a span is the grid-column shorthand, and
+  // an xl: span would reset the lg: start.
+  prompt:
+    "col-start-2 col-end-5 row-start-3 lg:col-start-4 lg:col-end-6 lg:row-start-1 lg:row-end-3 xl:col-end-8 lg:text-right",
+  form: "col-start-1 col-span-full row-start-4 lg:row-start-3",
 };
 
 // The reason takes the colour of its canary, in the text-safe inks.
@@ -157,15 +167,24 @@ function ColumnHeaders() {
 
 // ─── Add stock form ────────────────────────────────────────────────────────
 
-function AddStockForm({
+// The same two fields add a new stock and fill in the cost of one added
+// without it (from the homepage check).
+function PositionForm({
   selected,
   onAdd,
   onCancel,
+  submitLabel = "Add to watchlist",
+  savingLabel = "Adding…",
+  inRow = false,
 }: {
-  selected: StockSearchResult;
-  /** Resolves to a plain error message, or null when the stock was added. */
+  selected: { ticker: string; company_name: string };
+  /** Resolves to a plain error message, or null when it was saved. */
   onAdd: (shares: number, avgBuyPrice: number) => Promise<string | null>;
   onCancel: () => void;
+  submitLabel?: string;
+  savingLabel?: string;
+  /** Inside a holding's row: a lighter frame, and no heading level. */
+  inRow?: boolean;
 }) {
   const id = useId();
   const [shares, setShares] = useState("");
@@ -206,21 +225,34 @@ function AddStockForm({
     "w-full px-3 py-2.5 bg-white border border-field rounded-lg font-mono text-base text-text-primary placeholder:text-text-secondary hover:border-text-primary focus:border-text-primary transition-colors aria-[invalid=true]:border-urgent-ink";
 
   return (
-    <div className="mt-4 pt-5 pb-6 border-t-2 border-canary border-b border-b-border">
+    <div
+      className={
+        inRow
+          ? "mt-3 pt-4 pb-2 pl-4 border-l-2 border-canary"
+          : "mt-4 pt-5 pb-6 border-t-2 border-canary border-b border-b-border"
+      }
+    >
       <div className="flex items-center justify-between mb-4">
-        <h2 id={`${id}-title`} className="flex items-baseline gap-2">
-          <span className="font-mono text-sm font-bold text-text-primary">
-            {selected.ticker}
-          </span>
-          <span className="font-body text-sm font-normal text-text-secondary">
-            {selected.company_name}
-          </span>
-        </h2>
+        {inRow ? (
+          <p id={`${id}-title`} className="font-body text-sm text-text-primary">
+            What you paid for{" "}
+            <span className="font-mono font-bold">{selected.ticker}</span>
+          </p>
+        ) : (
+          <h2 id={`${id}-title`} className="flex items-baseline gap-2">
+            <span className="font-mono text-sm font-bold text-text-primary">
+              {selected.ticker}
+            </span>
+            <span className="font-body text-sm font-normal text-text-secondary">
+              {selected.company_name}
+            </span>
+          </h2>
+        )}
         <button
           type="button"
           onClick={onCancel}
           className="tap text-text-secondary hover:text-text-primary transition-colors p-1"
-          aria-label={`Cancel adding ${selected.ticker}`}
+          aria-label={inRow ? `Cancel adding what you paid for ${selected.ticker}` : `Cancel adding ${selected.ticker}`}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -274,7 +306,7 @@ function AddStockForm({
         </div>
 
         <Button type="submit" disabled={saving} className="shrink-0">
-          {saving ? "Adding…" : "Add to watchlist"}
+          {saving ? savingLabel : submitLabel}
         </Button>
       </form>
 
@@ -291,14 +323,20 @@ function WatchlistRow({
   item,
   quote,
   onRemove,
+  onSaveCost,
   index,
 }: {
   item: WatchlistItem;
   quote: QuoteData | null | "loading";
   onRemove: (item: WatchlistItem, viaKeyboard: boolean) => void;
+  /** Fills in shares and cost for a holding added without them. */
+  onSaveCost: (item: WatchlistItem, shares: number, avgBuyPrice: number) => Promise<string | null>;
   index: number;
 }) {
   const reduce = useReducedMotion();
+  const positioned = hasPosition(item);
+  const [editingCost, setEditingCost] = useState(false);
+  const promptRef = useRef<HTMLButtonElement>(null);
   const isLoading = quote === "loading";
   // A failed quote comes back as { price: 0, error }: treat it as no price,
   // not as a 100% loss.
@@ -311,7 +349,9 @@ function WatchlistRow({
       : null;
 
   const pnl =
-    price !== null ? calculatePnL(item.shares, item.avg_buy_price, price) : null;
+    price !== null && positioned
+      ? calculatePnL(Number(item.shares), Number(item.avg_buy_price), price)
+      : null;
 
   const { status, reason } = resolveHoldingCanary(
     item,
@@ -395,6 +435,42 @@ function WatchlistRow({
         )}
       </div>
 
+      {!positioned && (
+        <div className={CELL.prompt}>
+          {!editingCost && (
+            <Button
+              ref={promptRef}
+              kind="text"
+              size="sm"
+              onClick={() => setEditingCost(true)}
+              aria-label={`Add what you paid for ${item.ticker} to see your P&L`}
+              className="!whitespace-normal text-left lg:text-right"
+            >
+              Add what you paid to see your P&amp;L
+            </Button>
+          )}
+        </div>
+      )}
+
+      {!positioned && editingCost && (
+        <div className={CELL.form}>
+          <PositionForm
+            inRow
+            selected={item}
+            submitLabel="Save"
+            savingLabel="Saving…"
+            onAdd={(shares, avgBuyPrice) => onSaveCost(item, shares, avgBuyPrice)}
+            onCancel={() => {
+              setEditingCost(false);
+              // The prompt comes back; focus goes back to it.
+              requestAnimationFrame(() => promptRef.current?.focus());
+            }}
+          />
+        </div>
+      )}
+
+      {positioned && (
+      <>
       <div className={CELL.shares}>
         <span className="sr-only">Shares </span>
         <span className="font-mono text-sm text-text-secondary">{item.shares}</span>
@@ -431,6 +507,8 @@ function WatchlistRow({
           dash
         )}
       </div>
+      </>
+      )}
 
       <div className={CELL.remove}>
         <Button
@@ -627,6 +705,77 @@ function insertAt<T>(list: T[], item: T, index: number): T[] {
   return next;
 }
 
+// ─── A stock waiting from the homepage check ───────────────────────────────
+//
+// Checked on the homepage, then signed up or logged in: the ticker arrives in
+// the URL (?add=TSLA, when already logged in), in this browser's storage, or
+// in the account's metadata (set at signup, so another device works too).
+
+type Via = "signup" | "login" | "signed_in";
+
+function waitingStocks(user: User): { ticker: string; company_name: string | null; via: Via }[] {
+  const found = new Map<string, { ticker: string; company_name: string | null; via: Via }>();
+  const add = (ticker: string | null, company_name: string | null, via: Via) => {
+    if (ticker && !found.has(ticker)) found.set(ticker, { ticker, company_name, via });
+  };
+
+  const stored = readPendingAdd();
+  const meta = user.user_metadata?.pending_add as
+    | { ticker?: unknown; company_name?: unknown }
+    | null
+    | undefined;
+  const metaTicker = cleanTicker(meta?.ticker);
+  const metaName = typeof meta?.company_name === "string" ? meta.company_name : null;
+  const urlTicker = cleanTicker(new URLSearchParams(window.location.search).get("add"));
+
+  add(stored?.ticker ?? null, stored?.company_name ?? null, stored?.via ?? "signup");
+  add(metaTicker, metaName, "signup");
+  add(urlTicker, null, "signed_in");
+  return Array.from(found.values());
+}
+
+/** Adds what's waiting. Resolves to a plain error message, or null. */
+async function claimWaitingStocks(user: User): Promise<string | null> {
+  const waiting = waitingStocks(user);
+  if (waiting.length === 0) return null;
+
+  const failed: string[] = [];
+  for (const stock of waiting) {
+    try {
+      const res = await fetch("/api/watchlist/carry-over", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(stock),
+      });
+      if (!res.ok) {
+        reportError("carry-over", `${res.status} ${await res.text().catch(() => "")}`, "");
+        failed.push(stock.ticker);
+      }
+    } catch (err) {
+      reportError("carry-over", err, "");
+      failed.push(stock.ticker);
+    }
+  }
+
+  // Asked once. If it failed, the message says how to add it by hand rather
+  // than trying again on every visit.
+  forgetPendingAdd();
+  if (user.user_metadata?.pending_add) {
+    createClient()
+      .auth.updateUser({ data: { pending_add: null } })
+      .then(({ error }) => error && reportError("carry-over: clear metadata", error, ""));
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("add")) {
+    url.searchParams.delete("add");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }
+
+  return failed.length > 0
+    ? `Couldn't add ${failed.join(" and ")} to your watchlist. Search for it above to add it.`
+    : null;
+}
+
 // ─── Page ──────────────────────────────────────────────────────────────────
 
 export default function WatchlistPage() {
@@ -642,6 +791,8 @@ export default function WatchlistPage() {
   const holdingsHeadingRef = useRef<HTMLHeadingElement>(null);
   // After an undo, focus returns to the restored row's Remove action.
   const [refocusId, setRefocusId] = useState<string | null>(null);
+  // The homepage's waiting stock is claimed on the first load only.
+  const claimedRef = useRef(false);
 
   // Fires after the watchlist itself has loaded — news never blocks the page,
   // and a failed fetch simply hides the section.
@@ -679,6 +830,13 @@ export default function WatchlistPage() {
       setListError(reportError("watchlist auth", userError, PLAIN.session));
       setLoadingList(false);
       return;
+    }
+
+    if (!claimedRef.current) {
+      claimedRef.current = true;
+      const claimError = await claimWaitingStocks(user);
+      if (claimError) setListError(claimError);
+      else window.dispatchEvent(new Event(WATCHLIST_CHANGED));
     }
 
     const { data, error } = await supabase
@@ -754,6 +912,35 @@ export default function WatchlistPage() {
     return null;
   }
 
+  async function handleSaveCost(
+    item: WatchlistItem,
+    shares: number,
+    avgBuyPrice: number
+  ): Promise<string | null> {
+    try {
+      // Without an UPDATE policy Supabase reports no error and changes
+      // nothing, so check that the row came back.
+      const { data, error } = await createClient()
+        .from("watchlist")
+        .update({ shares, avg_buy_price: avgBuyPrice })
+        .eq("id", item.id)
+        .select("id");
+      if (error) return reportError("watchlist cost", error, PLAIN.save);
+      if (!data || data.length === 0) {
+        return reportError("watchlist cost", "update matched no rows", PLAIN.save);
+      }
+    } catch (err) {
+      return reportError("watchlist cost", err, PLAIN.network);
+    }
+
+    setItems((prev) =>
+      prev.map((i) => (i.id === item.id ? { ...i, shares, avg_buy_price: avgBuyPrice } : i))
+    );
+    setRefocusId(item.id);
+    window.dispatchEvent(new Event(WATCHLIST_CHANGED));
+    return null;
+  }
+
   // Removing takes the row out at once and deletes it on the server; Undo
   // puts the same row back (same id and date, so it keeps its place).
   async function handleRemove(item: WatchlistItem, viaKeyboard: boolean) {
@@ -825,18 +1012,23 @@ export default function WatchlistPage() {
     (acc, item) => {
       const q = quotes[item.ticker];
       const price = q && q !== "loading" && !q.error ? q.price : null;
-      acc.invested += item.shares * item.avg_buy_price;
-      if (price) acc.currentValue += item.shares * price;
+      // A holding without shares and cost has no value to add up yet.
+      if (!hasPosition(item)) return acc;
+      acc.positioned += 1;
+      acc.invested += Number(item.shares) * Number(item.avg_buy_price);
+      if (price) acc.currentValue += Number(item.shares) * price;
       return acc;
     },
-    { invested: 0, currentValue: 0 }
+    { invested: 0, currentValue: 0, positioned: 0 }
   );
 
   const totalPnL = totals.currentValue - totals.invested;
   const totalPnLPct =
     totals.invested > 0 ? (totalPnL / totals.invested) * 100 : 0;
-  const hasLiveData =
-    Object.values(quotes).some((q) => q !== "loading" && !("error" in q));
+  const hasLiveData = items.some((item) => {
+    const q = quotes[item.ticker];
+    return hasPosition(item) && q && q !== "loading" && !("error" in q);
+  });
 
   const canaries = items.map((item) => {
     const quote = quotes[item.ticker];
@@ -853,7 +1045,7 @@ export default function WatchlistPage() {
         label="Your portfolio"
         title="Watchlist"
         aside={
-          hasLiveData && items.length > 0 ? (
+          hasLiveData && totals.positioned > 0 ? (
             <div className="text-left sm:text-right">
               <CountUp
                 value={totals.currentValue}
@@ -892,7 +1084,7 @@ export default function WatchlistPage() {
         <StockSearch label="Add a stock" onSelect={setSelectedStock} />
 
         {selectedStock && (
-          <AddStockForm
+          <PositionForm
             selected={selectedStock}
             onAdd={handleAddStock}
             onCancel={() => setSelectedStock(null)}
@@ -927,6 +1119,7 @@ export default function WatchlistPage() {
                 item={item}
                 quote={quotes[item.ticker] ?? null}
                 onRemove={handleRemove}
+                onSaveCost={handleSaveCost}
                 index={index}
               />
             ))}

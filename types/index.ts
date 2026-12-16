@@ -19,8 +19,9 @@ export interface WatchlistItem {
   user_id: string;
   ticker: string;
   company_name: string;
-  shares: number;
-  avg_buy_price: number;
+  /** Both null until they're filled in (a stock added from the homepage check). */
+  shares: number | null;
+  avg_buy_price: number | null;
   added_at: string;
   // Computed client-side from live data
   current_price?: number;

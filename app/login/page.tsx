@@ -6,12 +6,17 @@ import Button from "@/components/Button";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CanaryLogoIcon } from "@/components/CanaryIcon";
+import { rememberPendingAdd, withAdd } from "@/lib/pendingAdd";
+import { cleanTicker } from "@/lib/ticker";
 import { Suspense } from "react";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/watchlist";
+  // A stock checked on the homepage (/login?add=TSLA) goes to the
+  // watchlist, which adds it.
+  const add = cleanTicker(searchParams.get("add"));
+  const next = add ? "/watchlist" : (searchParams.get("next") ?? "/watchlist");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -37,6 +42,8 @@ function LoginForm() {
       setError("Invalid email or password. Please try again.");
       return;
     }
+
+    if (add) rememberPendingAdd(add, "login");
 
     router.push(next);
     router.refresh();
@@ -74,7 +81,15 @@ function LoginForm() {
             Welcome back
           </h1>
           <p className="font-body text-sm text-text-secondary">
-            Log in to see your watchlist and briefings.
+            {add ? (
+              <>
+                We&apos;ll add{" "}
+                <span className="font-mono font-bold text-text-primary">{add}</span>{" "}
+                to your watchlist.
+              </>
+            ) : (
+              "Log in to see your watchlist and briefings."
+            )}
           </p>
         </div>
 
@@ -151,7 +166,7 @@ function LoginForm() {
 
         <p className="font-body text-sm text-text-secondary text-center mt-8 pt-6 border-t border-border">
           Don&apos;t have an account?{" "}
-          <Button href="/signup" kind="text">
+          <Button href={withAdd("/signup", add)} kind="text">
             Get started free
           </Button>
         </p>

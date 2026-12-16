@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { daysUntil } from "@/lib/utils";
+import { hasPosition } from "@/lib/canary";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { pickNextEarnings } from "@/lib/earnings";
 import {
@@ -243,16 +244,21 @@ export async function POST() {
             ? ((priceTarget - price) / price) * 100
             : null;
 
+        // A stock added from the homepage check has no shares or cost yet.
+        const positioned = hasPosition(item);
         const pnlDollars =
-          price !== null ? (price - item.avg_buy_price) * item.shares : null;
+          price !== null && positioned
+            ? (price - item.avg_buy_price) * item.shares
+            : null;
         const pnlPercent =
-          price !== null && item.avg_buy_price > 0
+          price !== null && positioned
             ? ((price - item.avg_buy_price) / item.avg_buy_price) * 100
             : null;
 
         return {
           ticker: item.ticker,
           company_name: item.company_name,
+          positioned,
           shares: item.shares,
           avg_buy_price: item.avg_buy_price,
           current_price: price,
@@ -276,6 +282,7 @@ export async function POST() {
         return {
           ticker: item.ticker,
           company_name: item.company_name,
+          positioned: hasPosition(item),
           shares: item.shares,
           avg_buy_price: item.avg_buy_price,
           current_price: null,
@@ -306,11 +313,13 @@ export async function POST() {
 
   // ── Portfolio totals ───────────────────────────────────────────────────────
 
-  const invested = stockData.reduce(
+  // Only holdings with shares and cost count towards the totals.
+  const positions = stockData.filter((s) => s.positioned);
+  const invested = positions.reduce(
     (sum, s) => sum + s.shares * s.avg_buy_price,
     0
   );
-  const currentValue = stockData.reduce(
+  const currentValue = positions.reduce(
     (sum, s) =>
       sum +
       (s.current_price !== null
@@ -420,7 +429,9 @@ export async function POST() {
 
       const lines = [
         `${s.ticker} - ${s.company_name}`,
-        `Shares: ${s.shares} | Avg Buy: ${formatMoney(Number(s.avg_buy_price))} | Current: ${price} | P&L: ${pnlStr}`,
+        s.positioned
+          ? `Shares: ${s.shares} | Avg Buy: ${formatMoney(Number(s.avg_buy_price))} | Current: ${price} | P&L: ${pnlStr}`
+          : `Shares and cost: not entered yet (watching only) | Current: ${price}`,
         metricsStr ? `Fundamentals: ${metricsStr}` : null,
         `Next Earnings: ${earningsStr}`,
         `Last Quarter: ${lastQStr}`,

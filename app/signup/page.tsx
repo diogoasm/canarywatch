@@ -1,21 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Button from "@/components/Button";
 import { reportError } from "@/lib/errors";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CanaryLogoIcon } from "@/components/CanaryIcon";
+import { readPendingAdd, rememberPendingAdd, withAdd } from "@/lib/pendingAdd";
+import { cleanTicker } from "@/lib/ticker";
 
-export default function SignupPage() {
+function SignupForm() {
   const router = useRouter();
+  // The stock checked on the homepage (/signup?add=TSLA), added to the
+  // watchlist once the account exists.
+  const add = cleanTicker(useSearchParams().get("add"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
+
+  // Also kept in this browser, for when they log in instead.
+  useEffect(() => {
+    if (add) rememberPendingAdd(add, "signup");
+  }, [add]);
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -38,6 +48,16 @@ export default function SignupPage() {
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/onboarding`,
+        // Travels with the account, so the stock is added even if the email
+        // is confirmed on another device.
+        data: add
+          ? {
+              pending_add: {
+                ticker: add,
+                company_name: readPendingAdd()?.company_name ?? null,
+              },
+            }
+          : undefined,
       },
     });
 
@@ -108,7 +128,15 @@ export default function SignupPage() {
             Create your account
           </h1>
           <p className="font-body text-sm text-text-secondary">
-            Start watching your portfolio for free.
+            {add ? (
+              <>
+                We&apos;ll add{" "}
+                <span className="font-mono font-bold text-text-primary">{add}</span>{" "}
+                to your watchlist once you&apos;re in.
+              </>
+            ) : (
+              "Start watching your portfolio for free."
+            )}
           </p>
         </div>
 
@@ -183,7 +211,7 @@ export default function SignupPage() {
 
         <p className="font-body text-sm text-text-secondary text-center mt-8 pt-6 border-t border-border">
           Already have an account?{" "}
-          <Button href="/login" kind="text">
+          <Button href={withAdd("/login", add)} kind="text">
             Log in
           </Button>
         </p>
@@ -205,5 +233,19 @@ export default function SignupPage() {
         </span>
       </p>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <CanaryLogoIcon size={32} />
+        </div>
+      }
+    >
+      <SignupForm />
+    </Suspense>
   );
 }

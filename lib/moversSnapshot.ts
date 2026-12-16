@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient as adminClient } from "@/lib/supabase/admin";
 import type { Mover, MoverListKey } from "@/lib/movers";
 
 // The best movers lists of the session, kept in Supabase so there's something
@@ -13,27 +13,6 @@ export interface MoversSnapshot {
 }
 
 const TABLE = "market_snapshots";
-const TIMEOUT_MS = 3000;
-
-function adminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  // The anon role has no table grants, and nobody signed in should write here.
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return null;
-
-  return createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    global: {
-      // Next caches fetches by default, which would freeze the snapshot.
-      fetch: (input, init) =>
-        fetch(input, {
-          ...init,
-          cache: "no-store",
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        }),
-    },
-  });
-}
 
 /** Null when snapshots can't be read at all. */
 export async function readSnapshots(): Promise<MoversSnapshot[] | null> {

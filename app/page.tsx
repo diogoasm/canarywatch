@@ -9,6 +9,7 @@ import IntelChart from "@/components/IntelChart";
 import MarketMovers from "@/components/MarketMovers";
 import NumberedRows from "@/components/NumberedRows";
 import SiteFooter from "@/components/SiteFooter";
+import StockCheck from "@/components/StockCheck";
 import { CANARY_MEANING } from "@/lib/canary";
 import type { DailyClose } from "@/lib/intelStory";
 
@@ -95,9 +96,10 @@ export default async function Home() {
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       {/* Deliberately not animated. Anything that fades in ships hidden in the
-          HTML, so the first thing people see would be waiting on JavaScript. */}
+          HTML, so the first thing people see would be waiting on JavaScript.
+          (The stock check's result only animates once someone picks a stock.) */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24 lg:pt-28 lg:pb-32">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+        <div className="grid lg:grid-cols-2 gap-16 items-center lg:items-start">
           <div className="flex flex-col gap-8 min-w-0">
             <div>
               <h1 className="font-display text-4xl sm:text-5xl lg:text-7xl font-bold text-text-primary leading-tight tracking-tight mb-5">
@@ -110,12 +112,8 @@ export default async function Home() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <Button href="/signup">Get started free</Button>
-              <Button href="/how-it-works" kind="secondary">
-                See how it works
-              </Button>
-            </div>
+            {/* The main way in: check a stock you hold, no account needed. */}
+            <StockCheck />
           </div>
 
           {closes && (

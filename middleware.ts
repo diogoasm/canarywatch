@@ -75,9 +75,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Already signed in → skip auth pages
+  // Already signed in → skip auth pages. A stock checked on the homepage
+  // (?add=TSLA) comes along, and the watchlist adds it.
   if (user && isAuthRoute) {
-    return NextResponse.redirect(new URL("/watchlist", request.url));
+    const watchlistUrl = new URL("/watchlist", request.url);
+    const add = request.nextUrl.searchParams.get("add");
+    if (add) watchlistUrl.searchParams.set("add", add);
+    return NextResponse.redirect(watchlistUrl);
   }
 
   return response;

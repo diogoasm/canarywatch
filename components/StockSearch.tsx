@@ -10,14 +10,33 @@ import type { StockSearchResult } from "@/types";
 
 type Status = "idle" | "searching" | "done" | "error";
 
+// Two sizes: md for the app's forms, lg for the homepage hero.
+const SIZES = {
+  md: {
+    label: "font-body text-sm text-text-secondary mb-1",
+    input: "pl-7 pr-2 py-3 text-base border-b",
+    icon: 16,
+  },
+  lg: {
+    label: "font-body text-base font-medium text-text-primary mb-2",
+    input: "pl-9 pr-2 py-3.5 text-lg sm:text-xl border-b-2",
+    icon: 20,
+  },
+} as const;
+
 export default function StockSearch({
   onSelect,
   label = "Search stocks",
+  placeholder = "Ticker or company name",
+  size = "md",
 }: {
   onSelect: (result: StockSearchResult) => void;
   /** Visible label above the field. */
   label?: string;
+  placeholder?: string;
+  size?: keyof typeof SIZES;
 }) {
+  const look = SIZES[size];
   const id = useId();
   const inputId = `${id}-input`;
   const listId = `${id}-list`;
@@ -158,7 +177,7 @@ export default function StockSearch({
     <div ref={wrapperRef} className="relative">
       <label
         htmlFor={inputId}
-        className="block font-body text-sm text-text-secondary mb-1"
+        className={`block ${look.label}`}
       >
         {label}
       </label>
@@ -168,12 +187,18 @@ export default function StockSearch({
           className="absolute left-0 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none"
         >
           {status === "searching" ? (
-            <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+            <svg
+              className="animate-spin"
+              width={look.icon}
+              height={look.icon}
+              viewBox="0 0 24 24"
+              fill="none"
+            >
               <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" opacity="0.2" />
               <path d="M12 2a10 10 0 0110 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
           ) : (
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <svg width={look.icon} height={look.icon} viewBox="0 0 16 16" fill="none">
               <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" />
               <path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
@@ -191,12 +216,12 @@ export default function StockSearch({
           autoCorrect="off"
           autoCapitalize="characters"
           spellCheck={false}
-          placeholder="Ticker or company name"
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => status === "done" && setOpen(true)}
           onKeyDown={onKeyDown}
-          className="w-full pl-7 pr-2 py-3 bg-transparent border-0 border-b border-field rounded-none font-body text-base text-text-primary placeholder:text-text-secondary hover:border-text-primary focus:border-text-primary transition-colors"
+          className={`w-full ${look.input} bg-transparent border-0 border-field rounded-none font-body text-text-primary placeholder:text-text-secondary hover:border-text-primary focus:border-text-primary transition-colors`}
         />
       </div>
 
