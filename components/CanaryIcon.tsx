@@ -10,6 +10,12 @@ interface CanaryIconProps {
   showLabel?: boolean;
   className?: string;
   glow?: boolean;
+  /** Fade between colours when the status changes, instead of switching. */
+  smooth?: boolean;
+  /** Red pulses three times by default; false keeps it still. */
+  pulse?: boolean;
+  /** Sizes the bird with CSS (for sizes that change by breakpoint). */
+  svgClassName?: string;
 }
 
 // Plays once, then this many times in all.
@@ -28,6 +34,9 @@ export default function CanaryIcon({
   showLabel = false,
   className = "",
   glow = false,
+  smooth = false,
+  pulse = true,
+  svgClassName,
 }: CanaryIconProps) {
   const color = statusColors[status];
   const { label } = CANARY_MEANING[status];
@@ -35,7 +44,7 @@ export default function CanaryIcon({
 
   // Only red asks for attention: three pulses, then it holds still. Yellow
   // and green never move.
-  const pulsing = !reduce && status === "red";
+  const pulsing = !reduce && pulse && status === "red";
   const pulseDuration = 1.5;
   const glowing = glow && status === "red" && !reduce;
 
@@ -65,6 +74,15 @@ export default function CanaryIcon({
 
   const hasAnimation = pulsing || glowing;
 
+  // As a style, a colour change can transition; as an attribute it can't.
+  const fade = smooth ? "700ms ease" : undefined;
+  const fill = smooth
+    ? { style: { fill: color, transition: `fill ${fade}` } }
+    : { fill: color };
+  const stroke = smooth
+    ? { style: { stroke: color, transition: `stroke ${fade}` } }
+    : { stroke: color };
+
   return (
     <span
       className={`inline-flex items-center gap-1.5 ${className}`}
@@ -79,17 +97,18 @@ export default function CanaryIcon({
         <svg
           width={size}
           height={size}
+          className={svgClassName}
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-label={`Canary: ${label}`}
         >
           {/* Body */}
-          <ellipse cx="12" cy="13" rx="6" ry="5" fill={color} />
+          <ellipse cx="12" cy="13" rx="6" ry="5" {...fill} />
           {/* Head */}
-          <circle cx="15.5" cy="8.5" r="3.5" fill={color} />
+          <circle cx="15.5" cy="8.5" r="3.5" {...fill} />
           {/* Wing detail */}
-          <ellipse cx="9" cy="13" rx="3.5" ry="2.5" fill={color} opacity="0.7" />
+          <ellipse cx="9" cy="13" rx="3.5" ry="2.5" {...fill} opacity="0.7" />
           {/* Beak */}
           <polygon points="18.5,8 21,9 18.5,10" fill="#1A1A1A" opacity="0.4" />
           {/* Eye */}
@@ -97,7 +116,7 @@ export default function CanaryIcon({
           {/* Tail */}
           <path
             d="M6 15 Q4 17 3 20 Q5 18 7 17"
-            stroke={color}
+            {...stroke}
             strokeWidth="1.5"
             strokeLinecap="round"
             fill="none"
@@ -109,7 +128,7 @@ export default function CanaryIcon({
             y1="18"
             x2="10"
             y2="21"
-            stroke={color}
+            {...stroke}
             strokeWidth="1.2"
             strokeLinecap="round"
             opacity="0.6"
@@ -119,7 +138,7 @@ export default function CanaryIcon({
             y1="18"
             x2="14"
             y2="21"
-            stroke={color}
+            {...stroke}
             strokeWidth="1.2"
             strokeLinecap="round"
             opacity="0.6"

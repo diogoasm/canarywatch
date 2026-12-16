@@ -122,7 +122,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setMenuOpen((open) => !open)}
-              className="tap md:hidden flex items-center justify-center -ml-1 p-1 cursor-pointer"
+              className="tap md:hidden flex items-center justify-center -ml-1 p-1 cursor-pointer text-text-primary"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
@@ -132,7 +132,7 @@ export default function Navbar() {
                 height="24"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#1A1A1A"
+                stroke="currentColor"
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 aria-hidden="true"

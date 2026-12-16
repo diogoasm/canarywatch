@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Button from "@/components/Button";
 import Navbar from "@/components/Navbar";
-import CanaryIcon from "@/components/CanaryIcon";
 import CanaryKey from "@/components/CanaryKey";
+import Descent from "@/components/Descent";
+import EarningsWeek from "@/components/EarningsWeek";
 import FlyingCanaryIntro from "@/components/FlyingCanaryIntro";
-import HeroIntelChart from "@/components/HeroIntelChart";
-import IntelChart from "@/components/IntelChart";
-import MarketMovers from "@/components/MarketMovers";
+import HeroCheck from "@/components/HeroCheck";
+import IntelStory from "@/components/IntelStory";
 import NumberedRows from "@/components/NumberedRows";
 import SiteFooter from "@/components/SiteFooter";
-import StockCheck from "@/components/StockCheck";
 import { CANARY_MEANING } from "@/lib/canary";
 import type { DailyClose } from "@/lib/intelStory";
+import {
+  getUpcomingEarnings,
+  pickHeroExamples,
+  pickThisWeek,
+} from "@/lib/upcomingEarnings";
 
 export const metadata: Metadata = {
   title: "Canary — Know before it moves",
@@ -74,20 +78,14 @@ async function getIntelCloses(): Promise<DailyClose[] | null> {
   }
 }
 
-// Numbers and dates stay in DM Mono, even inside body copy.
-function Figure({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="font-mono text-[0.92em] tabular-nums whitespace-nowrap">
-      {children}
-    </span>
-  );
-}
-
 export default async function Home() {
-  const closes = await getIntelCloses();
+  // Both cached (the Intel history for a day, the earnings calendar for an
+  // hour), so the page is rebuilt at most hourly and visitors cost nothing.
+  const [closes, upcoming] = await Promise.all([getIntelCloses(), getUpcomingEarnings()]);
+  const examples = upcoming ? pickHeroExamples(upcoming) : [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <Descent>
       {/* Flying canary intro — a fixed overlay above the page; the layout below
           (navbar, hero, content) always renders normally and is unaffected. */}
       <FlyingCanaryIntro />
@@ -95,12 +93,12 @@ export default async function Home() {
       <Navbar />
 
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      {/* Deliberately not animated. Anything that fades in ships hidden in the
-          HTML, so the first thing people see would be waiting on JavaScript.
-          (The stock check's result only animates once someone picks a stock.) */}
+      {/* Nothing fades in on load: the first example is in the HTML. The
+          canary only moves once the page is running (cycling, reacting). */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-24 lg:pt-28 lg:pb-32">
-        <div className="grid lg:grid-cols-2 gap-16 items-center lg:items-start">
-          <div className="flex flex-col gap-8 min-w-0">
+        <HeroCheck
+          examples={examples}
+          intro={
             <div>
               <h1 className="font-display text-4xl sm:text-5xl lg:text-7xl font-bold text-text-primary leading-tight tracking-tight mb-5">
                 Know before
@@ -111,62 +109,12 @@ export default async function Home() {
                 Canary warns you before earnings, crashes and key events.
               </p>
             </div>
-
-            {/* The main way in: check a stock you hold, no account needed. */}
-            <StockCheck />
-          </div>
-
-          {closes && (
-            <div className="min-w-0">
-              <HeroIntelChart closes={closes} />
-            </div>
-          )}
-        </div>
+          }
+        />
       </section>
 
-      {/* ── Why this exists ──────────────────────────────────────────────── */}
-      <section id="why" className="scroll-mt-16 border-t border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-5">
-            Why this exists
-          </p>
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary leading-tight tracking-tight text-balance">
-            I sold Intel two days before earnings.
-          </h2>
-
-          {closes && <IntelChart closes={closes} />}
-
-          <div className="mt-12 max-w-[60ch] font-body text-base sm:text-lg text-text-primary leading-relaxed space-y-5">
-            <p>
-              I bought Intel in January and sold it on{" "}
-              <Figure>21 April</Figure>, up <Figure>50%</Figure>. I was happy
-              with that.
-            </p>
-            <p>
-              Two days later Intel reported earnings. The next day the stock
-              rose about <Figure>24%</Figure>, its biggest one-day gain since{" "}
-              <Figure>1987</Figure>. I hadn&apos;t looked at the date. A tool
-              that knew what I held would have told me. So I built one.
-            </p>
-          </div>
-
-          <p className="mt-6 font-mono text-xs text-text-secondary">
-            — Diogo, founder
-          </p>
-
-          <div className="mt-10 flex items-center gap-3 border-l-2 border-canary pl-4 py-1">
-            <CanaryIcon status="red" size={16} className="shrink-0" />
-            <p className="font-body text-sm text-text-primary">
-              <span className="block sm:inline">
-                Canary would have flagged it:{" "}
-              </span>
-              <span className="font-mono tabular-nums">
-                INTC · earnings in 2 days
-              </span>
-            </p>
-          </div>
-        </div>
-      </section>
+      {/* ── Why this exists: the Intel trade, played back ─────────────────── */}
+      <IntelStory closes={closes} />
 
       {/* ── What Canary does ─────────────────────────────────────────────── */}
       <section className="border-t border-border">
@@ -187,22 +135,8 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ── Today's market ───────────────────────────────────────────────── */}
-      {/* Draws its own section, so nothing is left behind if it can't load. */}
-      <MarketMovers
-        className="border-t border-border"
-        innerClassName="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28"
-        heading={
-          <div>
-            <h2 className="font-mono text-xs font-normal uppercase tracking-widest text-text-secondary mb-3">
-              Today&apos;s market
-            </h2>
-            <p className="font-body text-base text-text-primary">
-              The biggest moves among stocks above $10.
-            </p>
-          </div>
-        }
-      />
+      {/* ── This week's earnings ─────────────────────────────────────────── */}
+      {upcoming && <EarningsWeek entries={pickThisWeek(upcoming)} />}
 
       {/* ── Close ────────────────────────────────────────────────────────── */}
       <section className="on-dark bg-[#1A1A1A]">
@@ -220,6 +154,6 @@ export default async function Home() {
       </section>
 
       <SiteFooter />
-    </div>
+    </Descent>
   );
 }

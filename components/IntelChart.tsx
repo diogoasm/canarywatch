@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import CanaryIcon from "@/components/CanaryIcon";
 import { formatMoney } from "@/lib/format";
 import {
   CHART_COLORS,
@@ -12,11 +12,15 @@ import {
   type DailyClose,
 } from "@/lib/intelStory";
 
+// The founder's Intel trade, Jan–May 2026. Played as a replay by the story
+// section (`cursor` is how far the line has got), or drawn finished.
+
 // The trade prices are the real fills, not the closes, so these labels sit a
 // few cents off the line they mark.
 const BOUGHT_LABEL = "Bought $43.84";
 const SOLD_LABEL = "Sold $65.72 · +50%";
 const PEAK_NOTE = "about a week later";
+export const CANARY_LABEL = "Earnings in 2 days";
 
 const MONTHS = [
   { label: "Jan", start: "2026-01-01" },
@@ -26,38 +30,39 @@ const MONTHS = [
   { label: "May", start: "2026-05-01" },
 ];
 
-const {
-  ink: INK,
-  grey: GREY,
-  green: GREEN,
-  canary: CANARY,
-  red: RED,
-  redInk: RED_INK,
-  rule: RULE,
-  paper: PAPER,
-} = CHART_COLORS;
+// Ink, greys and rules follow the page's descent (globals.css), with the
+// light-page colours as the fallback. The marks keep their own colours.
+const INK = "var(--ink, #1A1A1A)";
+const GREY = "var(--ink-2, #6B6B6B)";
+const RED_INK = "var(--ink-red, #C42B2B)";
+const RULE = "var(--rule, #E8E4DC)";
+const HALO = "var(--bg, #F7F5F0)";
+const { green: GREEN, canary: CANARY, red: RED } = CHART_COLORS;
+const MARK_GREY = "#8C877E";
 
 const PAD_TOP = 28;
 const PAD_BOTTOM = 28;
-const DRAW_MS = 1200;
 
 function Dot({ color }: { color: string }) {
-  return (
-    <span
-      className="block w-2 h-2 rounded-full mx-auto"
-      style={{ backgroundColor: color }}
-    />
-  );
+  return <span className="block w-2 h-2 rounded-full mx-auto" style={{ backgroundColor: color }} />;
 }
 
-export default function IntelChart({ closes }: { closes: DailyClose[] }) {
-  const reduce = useReducedMotion();
+export default function IntelChart({
+  closes,
+  cursor,
+  canaryRed = true,
+  className = "h-60 sm:h-[26rem]",
+}: {
+  closes: DailyClose[];
+  /** The last day drawn (ms). Leave out for the finished chart. */
+  cursor?: number;
+  /** The canary at the sale has turned red. */
+  canaryRed?: boolean;
+  className?: string;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(boxRef, { once: true, amount: 0.4 });
-  const [size, setSize] = useState<{ width: number; height: number } | null>(
-    null
-  );
-  const [drawn, setDrawn] = useState(false);
+  const clipId = `intel-clip-${useId().replace(/:/g, "")}`;
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   // Drawn at real pixel size rather than a scaled viewBox, so the stroke and
   // the labels stay the same size on every screen.
@@ -72,35 +77,31 @@ export default function IntelChart({ closes }: { closes: DailyClose[] }) {
     return () => observer.disconnect();
   }, []);
 
-  // One frame after mount, so there's an undrawn state to transition from.
-  useEffect(() => {
-    if (!inView || !size) return;
-    const frame = requestAnimationFrame(() => setDrawn(true));
-    return () => cancelAnimationFrame(frame);
-  }, [inView, size]);
-
-  const story = findStory(closes);
+  const story = useMemo(() => findStory(closes), [closes]);
   if (!story) return null;
 
   const { bought, sold, earnings, peak, mayHigh } = story;
   const peakPrice = formatMoney(peak.close);
   const mayLabel = `${formatMoney(mayHigh.close)} by ${formatDay(mayHigh.date)}`;
-  const visible = drawn || Boolean(reduce);
+  const t = cursor ?? Infinity;
+  const reached = (date: string) => t >= toTime(date);
+  const finished = cursor === undefined || t >= toTime(closes[closes.length - 1].date);
 
   const legend = [
     { day: formatDay(bought.date), label: BOUGHT_LABEL, mark: <Dot color={GREEN} /> },
     { day: formatDay(sold.date), label: SOLD_LABEL, mark: <Dot color={CANARY} /> },
     {
+      day: formatDay(sold.date),
+      label: `Canary: ${CANARY_LABEL.toLowerCase()}`,
+      mark: <CanaryIcon status="red" size={14} pulse={false} className="mx-auto" />,
+    },
+    {
       day: formatDay(earnings.date),
       label: EARNINGS_LABEL,
       mark: <span className="block w-px h-3 mx-auto bg-urgent" />,
     },
-    {
-      day: formatDay(peak.date),
-      label: `${peakPrice} ${PEAK_NOTE}`,
-      mark: <Dot color={GREY} />,
-    },
-    { day: formatDay(mayHigh.date), label: mayLabel, mark: <Dot color={GREY} /> },
+    { day: formatDay(peak.date), label: `${peakPrice} ${PEAK_NOTE}`, mark: <Dot color={MARK_GREY} /> },
+    { day: formatDay(mayHigh.date), label: mayLabel, mark: <Dot color={MARK_GREY} /> },
   ];
 
   function renderChart(width: number, height: number) {
@@ -111,10 +112,9 @@ export default function IntelChart({ closes }: { closes: DailyClose[] }) {
     const end = toTime(closes[closes.length - 1].date);
     const baseline = height - PAD_BOTTOM;
 
-    const x = (date: string) =>
-      Math.max(0, ((toTime(date) - start) / (end - start)) * width);
-    const y = (price: number) =>
-      PAD_TOP + ((high - price) / (high - low)) * (baseline - PAD_TOP);
+    const xAt = (time: number) => Math.max(0, ((time - start) / (end - start)) * width);
+    const x = (date: string) => xAt(toTime(date));
+    const y = (price: number) => PAD_TOP + ((high - price) / (high - low)) * (baseline - PAD_TOP);
     // 1px lines land on a half pixel, or they blur across two.
     const crisp = (value: number) => Math.round(value) + 0.5;
 
@@ -122,11 +122,10 @@ export default function IntelChart({ closes }: { closes: DailyClose[] }) {
       .map((c, i) => `${i ? "L" : "M"}${x(c.date).toFixed(1)} ${y(c.close).toFixed(1)}`)
       .join("");
 
-    const appear = (step: number): CSSProperties => ({
-      opacity: visible ? 1 : 0,
-      transition: reduce
-        ? undefined
-        : `opacity 300ms ease-out ${DRAW_MS + step * 120}ms`,
+    // Marks fade in as the replay reaches them.
+    const appear = (on: boolean): CSSProperties => ({
+      opacity: on ? 1 : 0,
+      transition: "opacity 300ms ease-out",
     });
 
     const earningsX = crisp(x(earnings.date));
@@ -136,130 +135,120 @@ export default function IntelChart({ closes }: { closes: DailyClose[] }) {
     const peakY = y(peak.close);
     const mayX = x(mayHigh.date);
     const mayY = y(mayHigh.close);
+    const drawnTo = finished ? width : xAt(Math.min(t, end));
+    const head = [...closes].reverse().find((c) => toTime(c.date) <= t);
 
     const dot = (cx: number, cy: number, fill: string) => (
-      <circle cx={cx} cy={cy} r={4} fill={fill} stroke={PAPER} strokeWidth={2} />
+      <circle cx={cx} cy={cy} r={4} style={{ fill, stroke: HALO }} strokeWidth={2} />
     );
 
     return (
-      <svg width={width} height={height} aria-hidden className="block">
-        <line
-          x1={0}
-          x2={width}
-          y1={crisp(baseline)}
-          y2={crisp(baseline)}
-          stroke={RULE}
-        />
-        {MONTHS.map((month) => (
-          <text
-            key={month.label}
-            x={x(month.start)}
-            y={height - 6}
-            fontSize={11}
-            fill={GREY}
-            className="font-mono"
-          >
-            {month.label}
-          </text>
-        ))}
+      <>
+        <svg width={width} height={height} aria-hidden className="block overflow-visible">
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={-6} y={-6} width={drawnTo + 6} height={height + 12} />
+            </clipPath>
+          </defs>
+          <line x1={0} x2={width} y1={crisp(baseline)} y2={crisp(baseline)} style={{ stroke: RULE }} />
+          {MONTHS.map((month) => (
+            <text key={month.label} x={x(month.start)} y={height - 6} fontSize={11} style={{ fill: GREY }} className="font-mono">
+              {month.label}
+            </text>
+          ))}
 
-        {/* What selling early cost: from the sale up to the peak. */}
-        <rect
-          x={soldX}
-          y={peakY}
-          width={peakX - soldX}
-          height={soldY - peakY}
-          fill={RED}
-          fillOpacity={0.08}
-          style={appear(3)}
-        />
+          {/* What selling early cost: from the sale up to the peak. */}
+          <rect
+            x={soldX}
+            y={peakY}
+            width={peakX - soldX}
+            height={soldY - peakY}
+            fill={RED}
+            fillOpacity={0.12}
+            style={appear(reached(peak.date))}
+          />
 
-        <line
-          x1={earningsX}
-          x2={earningsX}
-          y1={0}
-          y2={baseline}
-          stroke={RED}
-          style={appear(2)}
-        />
+          <line x1={earningsX} x2={earningsX} y1={0} y2={baseline} stroke={RED} style={appear(reached(earnings.date))} />
 
-        <path
-          d={line}
-          fill="none"
-          stroke={INK}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-          pathLength={1}
-          strokeDasharray="1 2"
-          strokeDashoffset={visible ? 0 : 1}
+          <path
+            d={line}
+            fill="none"
+            style={{ stroke: INK }}
+            strokeWidth={1.5}
+            strokeLinejoin="round"
+            clipPath={`url(#${clipId})`}
+          />
+
+          {/* The head of the line while it's drawing. */}
+          {!finished && head && reached(closes[0].date) && (
+            <circle cx={x(head.date)} cy={y(head.close)} r={3} style={{ fill: INK }} />
+          )}
+
+          <g style={appear(reached(bought.date))}>{dot(x(bought.date), y(bought.close), GREEN)}</g>
+          <g style={appear(reached(sold.date))}>{dot(soldX, soldY, CANARY)}</g>
+          <g style={appear(reached(peak.date))}>{dot(peakX, peakY, MARK_GREY)}</g>
+          <g style={appear(reached(mayHigh.date))}>{dot(mayX, mayY, MARK_GREY)}</g>
+
+          {/* Three of the markers sit within 8 days of each other, so on narrower
+              screens these give way to the legend below the chart. */}
+          <g fontSize={11} style={{ fill: INK }} className="hidden md:block font-mono tabular-nums">
+            <text x={x(bought.date) + 10} y={y(bought.close) + 18} style={appear(reached(bought.date))}>
+              {BOUGHT_LABEL}
+            </text>
+            <text x={soldX - 8} y={soldY - 20} textAnchor="end" style={appear(reached(sold.date))}>
+              {SOLD_LABEL}
+            </text>
+            <text x={earningsX - 6} y={12} textAnchor="end" style={{ ...appear(reached(earnings.date)), fill: RED_INK }}>
+              {EARNINGS_LABEL}
+            </text>
+            {/* The line keeps climbing through May, so the only clear space
+                beside the peak is underneath it. */}
+            <text x={peakX + 10} y={peakY + 18} style={appear(reached(peak.date))}>
+              <tspan>{peakPrice}</tspan>
+              <tspan x={peakX + 10} dy={14} style={{ fill: GREY }}>
+                {PEAK_NOTE}
+              </tspan>
+            </text>
+            <text x={mayX} y={mayY - 12} textAnchor="middle" style={appear(reached(mayHigh.date))}>
+              {mayLabel}
+            </text>
+          </g>
+        </svg>
+
+        {/* The canary that would have warned: it lands on the sale, then
+            turns red two days before earnings. */}
+        <div
+          className="absolute flex items-center gap-2 pointer-events-none"
           style={{
-            transition: reduce
-              ? undefined
-              : `stroke-dashoffset ${DRAW_MS}ms ease-in-out`,
+            right: width - soldX - 14,
+            top: soldY - 70,
+            ...appear(reached(sold.date)),
           }}
-        />
-
-        <g style={appear(0)}>{dot(x(bought.date), y(bought.close), GREEN)}</g>
-        <g style={appear(1)}>{dot(soldX, soldY, CANARY)}</g>
-        <g style={appear(3)}>{dot(peakX, peakY, GREY)}</g>
-        <g style={appear(4)}>{dot(mayX, mayY, GREY)}</g>
-
-        {/* Three of the markers sit within 8 days of each other, so on narrower
-            screens these give way to the legend below the chart. */}
-        <g
-          fontSize={11}
-          fill={INK}
-          className="hidden md:block font-mono tabular-nums"
         >
-          <text x={x(bought.date) + 10} y={y(bought.close) + 18} style={appear(0)}>
-            {BOUGHT_LABEL}
-          </text>
-          <text x={soldX - 8} y={soldY - 20} textAnchor="end" style={appear(1)}>
-            {SOLD_LABEL}
-          </text>
-          <text
-            x={earningsX - 6}
-            y={12}
-            textAnchor="end"
-            fill={RED_INK}
-            style={appear(2)}
+          <span
+            className="hidden md:block font-mono text-[11px] tabular-nums whitespace-nowrap"
+            style={{ color: RED_INK, opacity: canaryRed ? 1 : 0, transition: "opacity 300ms ease-out" }}
           >
-            {EARNINGS_LABEL}
-          </text>
-          {/* The line keeps climbing through May, so the only clear space
-              beside the peak is underneath it. */}
-          <text x={peakX + 10} y={peakY + 18} style={appear(3)}>
-            <tspan>{peakPrice}</tspan>
-            <tspan x={peakX + 10} dy={14} fill={GREY}>
-              {PEAK_NOTE}
-            </tspan>
-          </text>
-          <text x={mayX} y={mayY - 12} textAnchor="middle" style={appear(4)}>
-            {mayLabel}
-          </text>
-        </g>
-      </svg>
+            {CANARY_LABEL}
+          </span>
+          <CanaryIcon status={canaryRed ? "red" : "grey"} smooth size={28} />
+        </div>
+      </>
     );
   }
 
   return (
-    <figure className="mt-12">
+    <figure>
       <figcaption className="sr-only">
         Intel&apos;s daily closing price, January to May 2026.{" "}
         {legend.map((row) => `${row.day}: ${row.label}.`).join(" ")}
       </figcaption>
-      <div ref={boxRef} className="h-60 sm:h-[26rem]">
+      <div ref={boxRef} className={`relative ${className}`}>
         {size && renderChart(size.width, size.height)}
       </div>
-      <ul
-        aria-hidden
-        className="md:hidden mt-4 font-mono text-[11px] tabular-nums text-text-primary"
-      >
+      <ul aria-hidden className="md:hidden mt-4 font-mono text-[11px] tabular-nums text-text-primary">
         {legend.map((row) => (
-          <li
-            key={row.day}
-            className="grid grid-cols-[1rem_3.5rem_minmax(0,1fr)] items-center gap-x-2 py-1"
-          >
+          <li key={row.label} className="grid grid-cols-[1rem_3.5rem_minmax(0,1fr)] items-center gap-x-2 py-1">
             {row.mark}
             <span className="text-text-secondary">{row.day}</span>
             <span>{row.label}</span>

@@ -138,3 +138,67 @@
   }
 
 }
+
+/* ── The descent (homepage) ──────────────────────────────────────────────
+   components/Descent.tsx sets these variables as the page scrolls (see
+   lib/descent.ts); the values here are the top of the page. Inside
+   .descent the usual colour classes read them, so text stays at 4.5:1 as
+   the background darkens. Light surfaces and canary fills keep the
+   light-page colours; the canaries themselves never change. */
+.descent {
+  --bg: #F7F5F0;
+  --ink: #1A1A1A;
+  --ink-2: #6B6B6B;
+  --ink-red: #C42B2B;
+  --ink-gold: #86670F;
+  --ink-green: #1E7650;
+  --rule: #E8E4DC;
+  --field: #8C877E;
+  --hover: #F0EDE6;
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+.descent .bg-white,
+.descent .bg-surface,
+.descent .bg-canary {
+  --ink: #1A1A1A;
+  --ink-2: #6B6B6B;
+  --ink-red: #C42B2B;
+  --ink-gold: #86670F;
+  --ink-green: #1E7650;
+  --rule: #E8E4DC;
+  --field: #8C877E;
+  --hover: #F0EDE6;
+}
+
+.descent .bg-background { background-color: var(--bg); }
+
+.descent .text-text-primary,
+.descent .text-\[\#1A1A1A\],
+.descent .hover\:text-text-primary:hover,
+.descent .hover\:text-\[\#1A1A1A\]:hover { color: var(--ink); }
+
+.descent .text-text-secondary,
+.descent .placeholder\:text-text-secondary::placeholder { color: var(--ink-2); }
+
+.descent .text-urgent-ink { color: var(--ink-red); }
+.descent .text-gold-ink { color: var(--ink-gold); }
+.descent .text-positive-ink { color: var(--ink-green); }
+
+.descent .border-border,
+.descent .border-b-border { border-color: var(--rule); }
+.descent .border-field { border-color: var(--field); }
+.descent .hover\:border-text-primary:hover,
+.descent .focus\:border-text-primary:focus { border-color: var(--ink); }
+
+/* Underlines take the text's own colour, whatever it is now. */
+.descent [class*="decoration-"] { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.descent [class*="decoration-"]:hover { text-decoration-color: currentColor; }
+
+.descent :focus-visible { outline-color: var(--focus, var(--ink)); }
+.descent .on-dark { --focus: #F5C842; }
+.descent .border-text-primary { border-color: var(--ink); }
+.descent .divide-border > :not([hidden]) ~ :not([hidden]) { border-color: var(--rule); }
+.descent .aria-\[current\=page\]\:text-text-primary[aria-current="page"] { color: var(--ink); }
+.descent .md\:border-border { border-color: var(--rule); }
