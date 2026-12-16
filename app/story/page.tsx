@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AccountCount from "@/components/AccountCount";
 import { buttonClasses } from "@/components/Button";
 import CanaryIcon from "@/components/CanaryIcon";
 import Descent from "@/components/Descent";
@@ -131,6 +132,7 @@ export default async function StoryPage() {
 
       <PageHero title="How Canary was built">
         <p>A build log. Diogo Sousa Martins, 18.</p>
+        <AccountCount className="mt-3 block" />
       </PageHero>
 
       <section className="border-t border-border">

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CanaryLogoIcon } from "@/components/CanaryIcon";
 
-export default function SiteFooter() {
+/** credit: shown after "Built by Diogo Sousa Martins" (the homepage passes the account counter). */
+export default function SiteFooter({ credit }: { credit?: React.ReactNode } = {}) {
   return (
     <footer className="border-t border-border">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -42,6 +43,7 @@ export default function SiteFooter() {
               >
                 Built by Diogo Sousa Martins
               </Link>
+              {credit}
             </p>
           </div>
         </div>

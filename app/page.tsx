@@ -6,6 +6,7 @@ import EarningsWeek from "@/components/EarningsWeek";
 import FlyingCanaryIntro from "@/components/FlyingCanaryIntro";
 import HeroCheck from "@/components/HeroCheck";
 import IntelStory from "@/components/IntelStory";
+import AccountCount from "@/components/AccountCount";
 import NumberedRows from "@/components/NumberedRows";
 import { ClosingSection, H1 } from "@/components/PublicPage";
 import SiteFooter from "@/components/SiteFooter";
@@ -80,7 +81,7 @@ export default async function Home() {
                 it moves.
               </h1>
               <p className="max-w-[46ch] font-body text-base sm:text-lg text-text-secondary leading-relaxed">
-                I&apos;m Diogo. I&apos;ve traded since I was 14, and I kept missing the dates that
+                I&apos;m Diogo. I&apos;ve traded since I was 13, and I kept missing the dates that
                 mattered. Canary watches what you hold and tells you before it&apos;s too late.
               </p>
             </div>
@@ -116,7 +117,7 @@ export default async function Home() {
       {/* ── Close ────────────────────────────────────────────────────────── */}
       <ClosingSection title="Don't find out the day after." />
 
-      <SiteFooter />
+      <SiteFooter credit={<AccountCount className="ml-3" />} />
     </Descent>
   );
 }
