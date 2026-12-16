@@ -9,7 +9,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { getIntelCloses } from "@/lib/intelCloses";
 
 const DESCRIPTION =
-  "A build log: from paper trading at 14 to selling Intel two days before earnings, and building Canary.";
+  "A build log: from paper trading at 13 to selling Intel two days before earnings, and building Canary.";
 
 export const metadata: Metadata = {
   title: "How Canary was built",
@@ -35,10 +35,15 @@ interface Entry {
 
 const ENTRIES: Entry[] = [
   {
-    date: "2022",
-    when: "2022",
-    title: "Paper money at 14",
-    body: <>I started trading with paper money when I was 14.</>,
+    date: "2021",
+    when: "2021",
+    title: "Paper money at 13",
+    body: (
+      <>
+        I started trading with paper money when I was 13. It taught me how markets move, but
+        losing fake money felt like nothing. That changed when the money was real.
+      </>
+    ),
   },
   {
     date: "January 2026",
@@ -56,8 +61,8 @@ const ENTRIES: Entry[] = [
     title: "Sold Intel, two days early",
     body: (
       <>
-        I sold at <Figure>$65.72</Figure>, up <Figure>50%</Figure>. Two days later Intel reported
-        earnings and had its best day since <Figure>1987</Figure>. I hadn&apos;t checked the date.
+        I sold at <Figure>$65.72</Figure>, up <Figure>50%</Figure>, and was happy with that. Two
+        days later Intel reported earnings and had its best day since <Figure>1987</Figure>. I hadn&apos;t checked the date.
       </>
     ),
     chart: true,
@@ -66,7 +71,13 @@ const ENTRIES: Entry[] = [
     date: "Late April 2026",
     when: "2026-04",
     title: "Started building Canary",
-    body: <>I started building Canary with Claude Code: a watchlist, canary warnings and an AI briefing.</>,
+    body: (
+      <>
+        Finance is the thing I get most excited about, and I wanted an immersive, interactive way
+        for people to learn it, not another app that tells you what to buy. So I started building
+        Canary with Claude Code: a watchlist, canary warnings and an AI briefing.
+      </>
+    ),
   },
   {
     date: "June–July 2026",
@@ -74,9 +85,10 @@ const ENTRIES: Entry[] = [
     title: "Essentials of Finance, Wharton",
     body: (
       <>
-        My teacher Wayne kept saying AI can be wrong and you should do your own research.
-        That&apos;s why Canary has a research guide and DCF and DDM tools instead of buy and sell
-        calls.
+        My teacher Wayne taught me DCF and DDM valuation and the fundamentals of analysing a
+        stock. He said most people don&apos;t do this work anymore, and that it can be what sets
+        you apart. He also kept warning that AI can be wrong. That&apos;s why Canary has a research
+        guide and its own DCF and DDM tools instead of buy and sell calls.
       </>
     ),
   },
@@ -84,13 +96,23 @@ const ENTRIES: Entry[] = [
     date: "November 2026",
     when: "2026-11",
     title: "canarywatch.io went live",
-    body: <>It went live with payments and an accessibility pass.</>,
+    body: (
+      <>
+        The site went live with accounts, payments and a full accessibility pass, so it works with
+        a keyboard, a screen reader and on any phone.
+      </>
+    ),
   },
   {
     date: "December 2026",
     when: "2026-12",
-    title: "The canary and the coal mine",
-    body: <>I redesigned Canary around the canary and the coal mine.</>,
+    title: "Redesigned around the canary",
+    body: (
+      <>
+        I rebuilt the site around the idea behind the name: the canary in the coal mine, the early
+        warning before things go wrong.
+      </>
+    ),
   },
 ];
 
