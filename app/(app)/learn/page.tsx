@@ -26,7 +26,7 @@ function Step({
       >
         {label}
       </p>
-      <h2 className="font-display text-2xl font-medium text-text-primary mb-5">
+      <h2 className="font-display text-2xl text-text-primary mb-5">
         {title}
       </h2>
       {children}

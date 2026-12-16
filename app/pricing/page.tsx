@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
+import Descent from "@/components/Descent";
 import Navbar from "@/components/Navbar";
+import {
+  CONTAINER,
+  ClosingSection,
+  PageHero,
+  SECTION_PAD,
+  SectionLabel,
+} from "@/components/PublicPage";
 import SiteFooter from "@/components/SiteFooter";
 import UpgradeButton from "@/components/UpgradeButton";
 import Button from "@/components/Button";
 
+const DESCRIPTION = "Canary is free to start. Premium is €9.99 a month or €79 a year.";
+
 export const metadata: Metadata = {
   title: "Pricing — Canary",
-  description:
-    "Start free. Upgrade when you're ready. Canary pricing for retail traders.",
+  description: DESCRIPTION,
+  openGraph: { title: "Pricing — Canary", description: DESCRIPTION, siteName: "Canary" },
 };
 
 type PlanValue = string | boolean;
@@ -78,7 +88,7 @@ function PlanHeading({
 }) {
   return (
     <>
-      <span className="block font-display text-2xl font-normal text-text-primary">
+      <span className="block font-display text-3xl sm:text-4xl font-normal text-text-primary leading-none">
         {name}
       </span>
       <span className="block mt-2 font-mono text-sm font-normal tabular-nums text-text-primary">
@@ -146,25 +156,16 @@ function PlanList({
 
 export default function PricingPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <Descent>
       <Navbar />
 
-      {/* ── Hero ── */}
-      <header className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 lg:pt-28 lg:pb-20">
-        <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-5">
-          Pricing
-        </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold text-text-primary leading-tight tracking-tight text-balance mb-5">
-          Start free. Upgrade when you&apos;re ready.
-        </h1>
-        <p className="font-body text-lg text-text-secondary">No card needed.</p>
-      </header>
+      <PageHero title="Start free. Upgrade when you're ready." canary="green">
+        <p>No card needed.</p>
+      </PageHero>
 
       {/* ── Comparison ── */}
-      {/* No vertical padding on the section, so the Premium tint runs edge to
-          edge between the rules above and below it. */}
       <section className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className={CONTAINER}>
           <table className="hidden md:table w-full table-fixed border-collapse">
             <caption className="sr-only">
               What you get on the Free and Premium plans
@@ -172,20 +173,22 @@ export default function PricingPage() {
             <colgroup>
               <col className="w-[40%]" />
               <col className="w-[30%]" />
-              <col className="w-[30%] bg-canary/[0.06]" />
+              <col className="w-[30%]" />
             </colgroup>
             <thead>
               <tr className="border-b border-border">
                 <th
                   scope="col"
-                  className="pt-10 pb-6 pr-6 text-left align-bottom font-mono text-[10px] font-normal uppercase tracking-wider text-text-secondary"
+                  className="pt-10 pb-6 pr-6 text-left align-bottom font-mono text-[11px] font-normal uppercase tracking-widest text-text-secondary"
                 >
                   Feature
                 </th>
                 <th scope="col" className="pt-10 pb-6 px-6 text-left align-top">
                   <PlanHeading name="Free" price="€0" />
                 </th>
-                <th scope="col" className="pt-10 pb-6 px-6 text-left align-top">
+                {/* Premium is marked with the canary rule, not a tint: a tint
+                    would shift the background the descent's text is set for. */}
+                <th scope="col" className="pt-10 pb-6 px-6 text-left align-top border-t-2 border-canary">
                   <PlanHeading
                     name="Premium"
                     price="€9.99 / month"
@@ -199,7 +202,7 @@ export default function PricingPage() {
                 <tr key={feature.name} className="border-b border-border">
                   <th
                     scope="row"
-                    className="py-4 pr-6 text-left font-body text-sm font-normal text-text-primary"
+                    className="py-4 pr-6 text-left font-body text-base font-normal text-text-primary"
                   >
                     {feature.name}
                   </th>
@@ -233,7 +236,7 @@ export default function PricingPage() {
                 action={<StartFree />}
               />
             </div>
-            <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 py-10 bg-canary/[0.06]">
+            <div className="py-10 border-t-2 border-canary">
               <PlanList
                 plan="premium"
                 heading={
@@ -252,10 +255,8 @@ export default function PricingPage() {
 
       {/* ── FAQ ── */}
       <section className="border-t border-border">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
-          <h2 className="font-mono text-xs font-normal uppercase tracking-widest text-text-secondary mb-8">
-            FAQ
-          </h2>
+        <div className={`${CONTAINER} ${SECTION_PAD}`}>
+          <SectionLabel as="h2">Questions</SectionLabel>
 
           <dl className="border-t border-border">
             {FAQS.map(({ question, answer }) => (
@@ -263,24 +264,23 @@ export default function PricingPage() {
                 key={question}
                 className="grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-6 gap-y-2 py-8 border-b border-border"
               >
-                <dt className="font-display text-xl text-text-primary">
+                <dt className="font-display text-2xl sm:text-3xl text-text-primary leading-tight">
                   {question}
                 </dt>
-                <dd className="font-body text-sm sm:text-base text-text-secondary leading-relaxed">
+                <dd className="font-body text-base sm:text-lg text-text-secondary leading-relaxed md:pt-1">
                   {answer}
                 </dd>
               </div>
             ))}
           </dl>
+
+          <p className="mt-6 font-mono text-[11px] text-text-secondary">Prices shown in EUR.</p>
         </div>
       </section>
 
-      {/* ── Footnote ── */}
-      <p className="font-body text-sm text-text-secondary text-center px-4 pb-20">
-        Prices shown in EUR.
-      </p>
+      <ClosingSection title="Try it on the stocks you hold." />
 
       <SiteFooter />
-    </div>
+    </Descent>
   );
 }

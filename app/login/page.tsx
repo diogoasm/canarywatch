@@ -69,7 +69,7 @@ function LoginForm() {
       {/* Logo */}
       <Link href="/" className="tap flex items-center gap-2 mb-8">
         <CanaryLogoIcon size={28} />
-        <span className="font-display text-xl font-semibold text-text-primary">
+        <span className="font-display text-xl text-text-primary">
           Canary
         </span>
       </Link>
@@ -77,7 +77,7 @@ function LoginForm() {
       {/* The form sits on the paper itself; no card. */}
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold text-text-primary mb-2">
+          <h1 className="font-display text-3xl text-text-primary mb-2">
             Welcome back
           </h1>
           <p className="font-body text-sm text-text-secondary">

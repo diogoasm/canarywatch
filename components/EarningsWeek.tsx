@@ -71,7 +71,7 @@ export default function EarningsWeek({ strip }: { strip: EarningsStrip }) {
                     >
                       {isToday ? "Today" : ""}
                     </span>
-                    <span className="block font-display text-lg md:text-xl font-bold text-text-primary leading-tight">
+                    <span className="block font-display text-lg md:text-xl text-text-primary leading-tight">
                       {day(d, { weekday: "short" })}
                     </span>
                     <span className="block font-mono text-xs text-text-secondary">

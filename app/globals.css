@@ -28,7 +28,8 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-playfair), Georgia, serif;
+    font-family: var(--font-instrument-serif), Georgia, serif;
+    font-weight: 400;
     color: #1A1A1A;
   }
 
@@ -202,3 +203,14 @@
 .descent .divide-border > :not([hidden]) ~ :not([hidden]) { border-color: var(--rule); }
 .descent .aria-\[current\=page\]\:text-text-primary[aria-current="page"] { color: var(--ink); }
 .descent .md\:border-border { border-color: var(--rule); }
+
+/* Instrument Serif has one weight. Never let the browser fake a bold. */
+.font-display,
+h1, h2, h3, h4, h5, h6 {
+  font-synthesis-weight: none;
+}
+
+/* Secondary buttons and hairlines drawn in ink follow it down. */
+.descent .border-\[\#1A1A1A\] { border-color: var(--ink); }
+.descent .hover\:bg-\[\#1A1A1A\]\/\[0\.06\]:hover { background-color: color-mix(in srgb, var(--ink) 8%, transparent); }
+.descent .border-dashed.border-border { border-color: var(--field); }

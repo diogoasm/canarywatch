@@ -13,6 +13,7 @@ import { CanaryLogoIcon } from "./CanaryIcon";
 const NAV_LINKS = [
   { href: "/", label: "Features" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/story", label: "Story" },
   { href: "/pricing", label: "Pricing" },
 ];
 
@@ -98,7 +99,7 @@ export default function Navbar() {
             >
               <CanaryLogoIcon size={26} />
             </motion.div>
-            <span className="font-display text-xl font-semibold text-text-primary tracking-tight">
+            <span className="font-display text-2xl leading-none text-text-primary">
               Canary
             </span>
           </Link>

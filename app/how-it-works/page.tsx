@@ -1,135 +1,164 @@
 import type { Metadata } from "next";
-import Button from "@/components/Button";
+import CanaryIcon from "@/components/CanaryIcon";
+import Descent from "@/components/Descent";
 import Navbar from "@/components/Navbar";
-import { CanaryLogoIcon } from "@/components/CanaryIcon";
-import NumberedRows from "@/components/NumberedRows";
+import {
+  CONTAINER,
+  ClosingSection,
+  H2,
+  PageHero,
+  SECTION_PAD,
+  SectionLabel,
+} from "@/components/PublicPage";
 import SiteFooter from "@/components/SiteFooter";
+import { CANARY_MEANING, CANARY_ORDER } from "@/lib/canary";
+import type { CanaryStatus } from "@/types";
+
+const DESCRIPTION =
+  "How Canary watches the stocks you hold, what its four colours mean, and why it never tells you to buy or sell.";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description:
-    "Canary watches your portfolio and warns you before earnings, crashes and key events. Built for retail traders who want intelligence without the noise.",
+  description: DESCRIPTION,
   // Replaces the layout's openGraph wholesale (no deep merge), so title and
   // siteName are repeated here.
-  openGraph: {
-    title: "How it works",
-    description:
-      "Canary watches your portfolio and warns you before earnings, crashes and key events. Built for retail traders who want intelligence without the noise.",
-    siteName: "Canary",
-  },
+  openGraph: { title: "How it works", description: DESCRIPTION, siteName: "Canary" },
 };
 
-const STEPS = [
+// Each step has its canary: grey when a stock has just been added and there's
+// nothing to say yet, all four colours while it watches, green when you're
+// the one deciding.
+const STEPS: {
+  number: string;
+  title: string;
+  body: string;
+  canary: CanaryStatus | "all";
+}[] = [
   {
     number: "01",
-    title: "Add your positions",
-    body: "Tell Canary what you hold and what you paid. That's all it needs to start watching for you.",
+    title: "Add what you hold",
+    body: "Type the stocks you own, and what you paid if you want your P&L. That's all it needs.",
+    canary: "grey",
   },
   {
     number: "02",
     title: "Your canary watches",
-    body: "Every time you open Canary, it checks earnings dates, sector movements and key events for every stock you hold. The colour of your canary tells you what needs attention — before it becomes a problem.",
+    body: "Every time you open Canary, it checks each stock: when it next reports earnings, and how far it has moved from what you paid. Its colour tells you which ones need a look.",
+    canary: "all",
   },
   {
     number: "03",
     title: "You make the decision",
-    body: "Canary never tells you to buy or sell. It gives you the information, the context, and the tools. The judgment is always yours. That's the point.",
+    body: "Canary never tells you to buy or sell. It gives you the dates, the numbers and the tools to check them. The decision is yours.",
+    canary: "green",
   },
 ];
 
-// The homepage grid: same width, same gutters, everything off the left edge.
-const CONTAINER = "max-w-6xl mx-auto px-4 sm:px-6 lg:px-8";
+// Step 2: the four colours, what each means and what sets it off.
+function AllColours() {
+  return (
+    <ul className="flex flex-col gap-4">
+      {CANARY_ORDER.map((status) => {
+        const { label, shortRule } = CANARY_MEANING[status];
+        return (
+          <li key={status} className="flex items-start gap-3">
+            <CanaryIcon status={status} size={32} pulse={false} className="shrink-0 -mt-1" />
+            <div className="min-w-0">
+              <p className="font-mono text-xs leading-5 text-text-primary">{label}</p>
+              {shortRule && (
+                <p className="font-body text-xs text-text-secondary leading-snug">
+                  {shortRule.charAt(0).toUpperCase() + shortRule.slice(1)}
+                </p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function HowItWorksPage() {
   return (
-    <div className="min-h-screen bg-background">
+    <Descent>
       <Navbar />
 
-      {/* ── Section 1: Hero ── */}
-      <header className={`${CONTAINER} pt-20 pb-16 lg:pt-28 lg:pb-20`}>
-        <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-5">
-          How it works
+      <PageHero title="Built around one idea." canary="yellow">
+        <p>
+          I didn&apos;t miss Intel&apos;s best day in decades for lack of information. I missed it
+          because I wasn&apos;t looking on the right day. Canary is built to look for you.
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-text-primary leading-tight tracking-tight text-balance mb-5">
-          Built around one idea.
-        </h1>
-        <p className="font-body text-lg text-text-secondary leading-relaxed max-w-[60ch]">
-          Most investors don&apos;t lose because they lack information. They
-          lose because they forget to pay attention at the right moment.
-        </p>
-      </header>
+      </PageHero>
 
-      {/* ── Section 2: The problem ── */}
+      {/* ── The problem ── */}
       <section className="border-t border-border">
-        <div
-          className={`${CONTAINER} py-20 sm:py-28 grid md:grid-cols-2 gap-10 md:gap-16 items-start`}
-        >
-          <p className="font-display italic text-2xl sm:text-3xl text-text-primary leading-snug">
-            &ldquo;You did your research. You bought the stock. Then life
-            happened.&rdquo;
+        <div className={`${CONTAINER} ${SECTION_PAD} grid md:grid-cols-2 gap-10 md:gap-16 items-start`}>
+          <p className="font-display italic text-3xl sm:text-4xl text-text-primary leading-tight">
+            &ldquo;You did your research. You bought the stock. Then life happened.&rdquo;
           </p>
-          <div className="font-body text-base text-text-secondary leading-relaxed flex flex-col gap-4">
+          <div className="font-body text-base sm:text-lg text-text-secondary leading-relaxed flex flex-col gap-4 max-w-[52ch]">
             <p>
-              Earnings sneak up. Sector news breaks overnight. A position you
-              forgot about moves 20% while you weren&apos;t watching. Not
-              because you made a bad decision — because you stopped paying
-              attention.
+              Earnings come round. News breaks overnight. A stock you forgot about moves 20% while
+              you weren&apos;t looking. Not because you chose badly, but because you stopped
+              watching.
             </p>
-            <p>
-              Canary exists to solve exactly this. Not to tell you what to do.
-              To make sure you never get blindsided again.
-            </p>
+            <p>Canary is for that. It doesn&apos;t tell you what to do. It tells you when to look.</p>
           </div>
         </div>
       </section>
 
-      {/* ── Section 3: How Canary works ── */}
+      {/* ── The three steps ── */}
       <section className="border-t border-border">
-        <div className={`${CONTAINER} py-20 sm:py-28`}>
-          <NumberedRows rows={STEPS} titleAs="h2" />
+        <div className={`${CONTAINER} ${SECTION_PAD}`}>
+          <SectionLabel as="h2">How it works</SectionLabel>
+          <ol className="border-t border-border">
+            {STEPS.map((step) => (
+              <li
+                key={step.number}
+                className="grid gap-y-5 md:grid-cols-[14rem_minmax(0,2fr)_minmax(0,3fr)] md:gap-x-10 py-10 sm:py-14 border-b border-border"
+              >
+                {/* Beside the step from a tablet up; after its text on a phone. */}
+                <div className="order-last md:order-none">
+                  {step.canary === "all" ? (
+                    <AllColours />
+                  ) : (
+                    <CanaryIcon status={step.canary} size={72} pulse={false} />
+                  )}
+                </div>
+                <h3 className="font-display font-normal text-3xl sm:text-4xl text-text-primary leading-tight">
+                  <span className="block mb-2 font-mono text-sm tabular-nums text-gold-ink">
+                    {step.number}
+                  </span>
+                  {step.title}
+                </h3>
+                <p className="md:pt-7 font-body text-base sm:text-lg text-text-secondary leading-relaxed max-w-[52ch]">
+                  {step.body}
+                </p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* ── Section 4: The philosophy ── */}
-      <section className="on-dark bg-[#1A1A1A]">
-        <div className={`${CONTAINER} py-20 sm:py-28`}>
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight text-balance mb-8">
-            Intelligence without noise.
-          </h2>
-          <div className="max-w-[60ch] font-body text-base text-white/70 leading-relaxed flex flex-col gap-4 mb-10">
+      {/* ── What it isn't ── */}
+      <section className="border-t border-border">
+        <div className={`${CONTAINER} ${SECTION_PAD}`}>
+          <h2 className={`${H2} max-w-[18ch]`}>A watching tool, not a trading tool.</h2>
+          <div className="mt-8 max-w-[56ch] font-body text-base sm:text-lg text-text-secondary leading-relaxed flex flex-col gap-4">
             <p>
-              Most financial tools try to do too much. They overwhelm you with
-              data, push you toward decisions, and make money when you trade
-              more.
+              Most trading apps make money when you trade more, so they push you to. Canary
+              doesn&apos;t.
             </p>
             <p>
-              Canary is different. It&apos;s a watching tool, not a trading
-              tool. It respects that you already know how to research — it just
-              makes sure you never forget to.
+              You do the research. Canary makes sure you don&apos;t miss the date it was for.
             </p>
           </div>
-          <CanaryLogoIcon size={32} />
         </div>
       </section>
 
-      {/* ── Section 5: CTA ── */}
-      <section>
-        <div
-          className={`${CONTAINER} py-20 sm:py-28 flex flex-col items-start gap-8`}
-        >
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary leading-tight tracking-tight text-balance">
-            Ready to start watching?
-          </h2>
-          <div className="flex flex-col items-start gap-4">
-            <Button href="/signup">Create your free account</Button>
-            <p className="font-mono text-xs text-text-secondary">
-              Free. No card needed.
-            </p>
-          </div>
-        </div>
-      </section>
+      <ClosingSection title="See what your canary says." />
 
       <SiteFooter />
-    </div>
+    </Descent>
   );
 }

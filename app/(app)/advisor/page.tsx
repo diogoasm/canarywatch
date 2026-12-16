@@ -158,7 +158,7 @@ function GeneratePrompt({
 
   return (
     <div className="border-t border-border py-12 max-w-md">
-      <h2 className="font-display text-xl font-bold text-text-primary mb-2">
+      <h2 className="font-display text-xl text-text-primary mb-2">
         Ready to analyse your portfolio?
       </h2>
       <p className="font-body text-sm text-text-secondary leading-relaxed mb-6">

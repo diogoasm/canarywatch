@@ -208,7 +208,7 @@ function CanaryUnit({ shown, reduce }: { shown: Shown; reduce: boolean }) {
         </p>
         <p className="mt-2 font-body text-sm text-text-secondary truncate">{shown.name}</p>
         <p
-          className={`mt-3 min-h-[3.5rem] lg:min-h-[5rem] font-display text-xl lg:text-3xl leading-snug ${INK[shown.status]}`}
+          className={`mt-3 min-h-[3.5rem] lg:min-h-[5rem] font-display text-2xl lg:text-4xl leading-tight ${INK[shown.status]}`}
         >
           {shown.reason}
         </p>
@@ -341,7 +341,7 @@ export default function HeroCheck({
           // The calendar couldn't be read: an empty canary, waiting.
           <div className="flex items-center gap-5 sm:gap-8">
             <CanaryIcon status="grey" size={200} svgClassName={BIRD_SIZE} />
-            <p className="font-display text-xl lg:text-3xl leading-snug text-text-secondary">
+            <p className="font-display text-2xl lg:text-4xl leading-tight text-text-secondary">
               Type a stock to see its canary.
             </p>
           </div>

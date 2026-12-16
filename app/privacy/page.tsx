@@ -17,7 +17,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-playfair text-xl sm:text-2xl font-bold text-text-primary">
+      <h2 className="font-display text-xl sm:text-2xl text-text-primary">
         {title}
       </h2>
       <div className="font-body text-sm sm:text-base text-text-secondary leading-relaxed flex flex-col gap-3">
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-5">
           Legal
         </p>
-        <h1 className="font-playfair text-4xl sm:text-5xl font-bold text-text-primary leading-tight mb-4">
+        <h1 className="font-display text-4xl sm:text-5xl text-text-primary leading-tight mb-4">
           Privacy Policy
         </h1>
         <p className="font-body text-sm text-text-secondary">

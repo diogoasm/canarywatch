@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import IntelChart from "@/components/IntelChart";
+import { H2 } from "@/components/PublicPage";
 import { toTime, type DailyClose } from "@/lib/intelStory";
 
 // "Why this exists": the founder's Intel trade. On a large screen, without
@@ -85,7 +86,7 @@ function Heading() {
       <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-5">
         Why this exists
       </p>
-      <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-text-primary leading-tight tracking-tight text-balance">
+      <h2 className={H2}>
         I sold Intel two days before earnings.
       </h2>
     </>

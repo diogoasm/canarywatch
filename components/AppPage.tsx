@@ -10,7 +10,7 @@ export function AppPage({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Small DM Mono label over a Playfair title. `aside` sits on the right from
+ * Small DM Mono label over an Instrument Serif title. `aside` sits on the right from
  * sm up (Advisor's "Generated 06:29 · Regenerate"); `children` sit under the
  * title (a one-line description, or the canary strip).
  */
@@ -34,7 +34,7 @@ export function Masthead({
           <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
             {label}
           </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-text-primary leading-tight">
+          <h1 className="font-display text-3xl sm:text-4xl text-text-primary leading-tight">
             {title}
           </h1>
         </div>

@@ -85,7 +85,7 @@ function DeleteModal({
       >
         <h2
           id="delete-dialog-title"
-          className="font-display text-lg font-bold text-text-primary mb-3"
+          className="font-display text-lg text-text-primary mb-3"
         >
           Are you sure?
         </h2>

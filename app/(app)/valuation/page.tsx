@@ -113,7 +113,7 @@ function CollapsibleCard({
         <h2 className="min-w-0">
           <button
             onClick={() => setOpen((o) => !o)}
-            className="py-6 text-left font-display text-xl font-bold text-text-primary focus-inset"
+            className="py-6 text-left font-display text-xl text-text-primary focus-inset"
             aria-expanded={open}
           >
             {title}
@@ -312,7 +312,7 @@ function DcfSection({ data }: { data: ValuationData }) {
   if (!dcf.applicable || dcf.intrinsic_value === null) {
     return (
       <section className="border-t border-border pt-6 pb-12">
-        <h2 className="font-display text-xl font-bold text-text-secondary mb-2">
+        <h2 className="font-display text-xl text-text-secondary mb-2">
           DCF not applicable
         </h2>
         <p className="font-body text-sm text-text-secondary leading-relaxed">
@@ -395,7 +395,7 @@ function DdmSection({ data }: { data: ValuationData }) {
   if (!data.pays_dividend || data.annual_dividend === null) {
     return (
       <section className="border-t border-border pt-6 pb-12">
-        <h2 className="font-display text-xl font-bold text-text-secondary mb-2">
+        <h2 className="font-display text-xl text-text-secondary mb-2">
           DDM not applicable
         </h2>
         <p className="font-body text-sm text-text-secondary leading-relaxed">

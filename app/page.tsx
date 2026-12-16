@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Button from "@/components/Button";
 import Navbar from "@/components/Navbar";
 import CanaryKey from "@/components/CanaryKey";
 import Descent from "@/components/Descent";
@@ -8,9 +7,10 @@ import FlyingCanaryIntro from "@/components/FlyingCanaryIntro";
 import HeroCheck from "@/components/HeroCheck";
 import IntelStory from "@/components/IntelStory";
 import NumberedRows from "@/components/NumberedRows";
+import { ClosingSection, H1 } from "@/components/PublicPage";
 import SiteFooter from "@/components/SiteFooter";
 import { CANARY_MEANING } from "@/lib/canary";
-import type { DailyClose } from "@/lib/intelStory";
+import { getIntelCloses } from "@/lib/intelCloses";
 import {
   getUpcomingEarnings,
   pickEarningsStrip,
@@ -20,19 +20,16 @@ import {
 export const metadata: Metadata = {
   title: "Canary — Know before it moves",
   description:
-    "Canary watches your portfolio and warns you before earnings, crashes and key events. Built for retail traders who want intelligence without the noise.",
+    "Canary watches the stocks you hold and tells you before their earnings, so you don't miss the dates that matter.",
   // Replaces the layout's openGraph wholesale (no deep merge), so title and
   // siteName are repeated here.
   openGraph: {
     title: "Canary — Know before it moves",
     description:
-      "Canary watches your portfolio and warns you before earnings, crashes and key events. Built for retail traders who want intelligence without the noise.",
+      "Canary watches the stocks you hold and tells you before their earnings, so you don't miss the dates that matter.",
     siteName: "Canary",
   },
 };
-
-const INTC_HISTORY_URL =
-  "https://financialmodelingprep.com/stable/historical-price-eod/light?symbol=INTC&from=2026-01-01&to=2026-05-31";
 
 const meaning = (status: "red" | "yellow" | "green") =>
   CANARY_MEANING[status].label.toLowerCase();
@@ -55,29 +52,6 @@ const CAPABILITIES = [
   },
 ];
 
-// Returns null on failure: the story still reads without the chart.
-async function getIntelCloses(): Promise<DailyClose[] | null> {
-  const apiKey = process.env.FMP_API_KEY;
-  if (!apiKey) return null;
-
-  try {
-    const res = await fetch(`${INTC_HISTORY_URL}&apikey=${apiKey}`, {
-      next: { revalidate: 86400 }, // history never changes
-    });
-    if (!res.ok) return null;
-
-    const data: unknown = await res.json();
-    if (!Array.isArray(data)) return null;
-
-    // The light endpoint calls the close `price` and lists newest first.
-    return (data as { date: string; price: number }[])
-      .map(({ date, price }) => ({ date, close: price }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-  } catch {
-    return null;
-  }
-}
-
 export default async function Home() {
   // Both cached (the Intel history for a day, the earnings calendar for an
   // hour), so the page is rebuilt at most hourly and visitors cost nothing.
@@ -85,7 +59,7 @@ export default async function Home() {
   const examples = upcoming ? pickHeroExamples(upcoming) : [];
 
   return (
-    <Descent>
+    <Descent anchor="why">
       {/* Flying canary intro — a fixed overlay above the page; the layout below
           (navbar, hero, content) always renders normally and is unaffected. */}
       <FlyingCanaryIntro />
@@ -100,13 +74,14 @@ export default async function Home() {
           examples={examples}
           intro={
             <div>
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-7xl font-bold text-text-primary leading-tight tracking-tight mb-5">
+              <h1 className={`${H1} mb-6`}>
                 Know before
                 <br />
                 it moves.
               </h1>
-              <p className="font-body text-base text-text-secondary leading-relaxed">
-                Canary warns you before earnings, crashes and key events.
+              <p className="max-w-[46ch] font-body text-base sm:text-lg text-text-secondary leading-relaxed">
+                I&apos;m Diogo. I&apos;ve traded since I was 14, and I kept missing the dates that
+                mattered. Canary watches what you hold and tells you before it&apos;s too late.
               </p>
             </div>
           }
@@ -139,19 +114,7 @@ export default async function Home() {
       {upcoming && <EarningsWeek strip={pickEarningsStrip(upcoming)} />}
 
       {/* ── Close ────────────────────────────────────────────────────────── */}
-      <section className="on-dark bg-[#1A1A1A]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 flex flex-col items-start gap-8">
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight text-balance">
-            Don&apos;t find out the day after.
-          </h2>
-          <div className="flex flex-col items-start gap-4">
-            <Button href="/signup">Start watching for free</Button>
-            <p className="font-mono text-xs text-[#B0B0B0]">
-              Free. No card needed.
-            </p>
-          </div>
-        </div>
-      </section>
+      <ClosingSection title="Don't find out the day after." />
 
       <SiteFooter />
     </Descent>

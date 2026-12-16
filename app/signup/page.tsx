@@ -94,7 +94,7 @@ function SignupForm() {
         <div className="w-full max-w-sm flex flex-col items-center text-center gap-6">
           <CanaryLogoIcon size={40} />
           <div>
-            <h1 className="font-display text-2xl font-bold text-text-primary mb-2">
+            <h1 className="font-display text-2xl text-text-primary mb-2">
               Check your inbox
             </h1>
             <p className="font-body text-sm text-text-secondary leading-relaxed">
@@ -116,7 +116,7 @@ function SignupForm() {
       {/* Logo */}
       <Link href="/" className="tap flex items-center gap-2 mb-8">
         <CanaryLogoIcon size={28} />
-        <span className="font-display text-xl font-semibold text-text-primary">
+        <span className="font-display text-xl text-text-primary">
           Canary
         </span>
       </Link>
@@ -124,7 +124,7 @@ function SignupForm() {
       {/* The form sits on the paper itself; no card. */}
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <h1 className="font-display text-3xl font-bold text-text-primary mb-2">
+          <h1 className="font-display text-3xl text-text-primary mb-2">
             Create your account
           </h1>
           <p className="font-body text-sm text-text-secondary">

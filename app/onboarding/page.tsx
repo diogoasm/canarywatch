@@ -78,7 +78,7 @@ export default function OnboardingPage() {
       {/* Logo */}
       <div className="flex items-center gap-2 mb-12">
         <CanaryLogoIcon size={32} />
-        <span className="font-display text-xl font-semibold text-text-primary">
+        <span className="font-display text-xl text-text-primary">
           Canary
         </span>
       </div>
@@ -86,7 +86,7 @@ export default function OnboardingPage() {
       <div className="w-full max-w-xl">
         {/* Heading */}
         <div className="text-center mb-10">
-          <h1 className="font-display text-4xl font-bold text-text-primary mb-3">
+          <h1 className="font-display text-4xl text-text-primary mb-3">
             Welcome to Canary.
           </h1>
           <p className="font-body text-base text-text-secondary leading-relaxed">

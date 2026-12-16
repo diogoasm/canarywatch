@@ -1,27 +1,44 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, DM_Sans, DM_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import PageTransition from "@/components/PageTransition";
 import "./globals.css";
 
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// All three families are self-hosted (app/fonts, SIL Open Font License), so a
+// build never depends on Google Fonts answering. Latin only.
+
+// Headings. Instrument Serif comes in one weight; it's drawn to be used large.
+const instrumentSerif = localFont({
+  variable: "--font-instrument-serif",
+  src: [
+    { path: "./fonts/instrument-serif-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/instrument-serif-latin-400-italic.woff2", weight: "400", style: "italic" },
+  ],
   display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
-const dmSans = DM_Sans({
+const dmSans = localFont({
   variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  src: [
+    { path: "./fonts/dm-sans-latin-300-normal.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/dm-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/dm-sans-latin-400-italic.woff2", weight: "400", style: "italic" },
+    { path: "./fonts/dm-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/dm-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
   display: "swap",
+  fallback: ["system-ui", "sans-serif"],
 });
 
-const dmMono = DM_Mono({
+const dmMono = localFont({
   variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
+  src: [
+    { path: "./fonts/dm-mono-latin-300-normal.woff2", weight: "300", style: "normal" },
+    { path: "./fonts/dm-mono-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/dm-mono-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
   display: "swap",
+  fallback: ["ui-monospace", "monospace"],
 });
 
 // cover lets env(safe-area-inset-*) report the notch and home indicator, so
@@ -35,12 +52,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "Canary — Know before it moves",
   description:
-    "Canary watches your portfolio and warns you before earnings, crashes, and key events — so you never miss what matters.",
+    "Canary watches the stocks you hold and tells you before their earnings, so you don't miss the dates that matter.",
   keywords: ["stock portfolio", "AI trading coach", "earnings alerts", "retail investor"],
   openGraph: {
     title: "Canary — Know before it moves",
     description:
-      "Canary watches your portfolio and warns you before earnings, crashes, and key events.",
+      "Canary watches the stocks you hold and tells you before their earnings.",
     siteName: "Canary",
   },
 };
@@ -53,7 +70,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${playfair.variable} ${dmSans.variable} ${dmMono.variable} antialiased bg-background`}
+        className={`${instrumentSerif.variable} ${dmSans.variable} ${dmMono.variable} antialiased bg-background`}
       >
         <PageTransition />
         {children}

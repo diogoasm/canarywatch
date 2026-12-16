@@ -9,7 +9,7 @@ export default function SiteFooter() {
           {/* Logo */}
           <div className="flex items-center gap-2">
             <CanaryLogoIcon size={22} />
-            <span className="font-display text-base font-semibold text-text-primary">
+            <span className="font-display text-xl text-text-primary">
               Canary
             </span>
           </div>
@@ -35,7 +35,14 @@ export default function SiteFooter() {
             <p className="text-sm italic">
               Built for retail traders. Not Wall Street.
             </p>
-            <p className="mt-1 text-xs">Built by Diogo</p>
+            <p className="mt-1 text-xs">
+              <Link
+                href="/story"
+                className="tap underline underline-offset-4 decoration-text-secondary/40 hover:text-text-primary hover:decoration-current transition-colors"
+              >
+                Built by Diogo Sousa Martins
+              </Link>
+            </p>
           </div>
         </div>
       </div>

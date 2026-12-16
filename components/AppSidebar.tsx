@@ -136,7 +136,7 @@ export default function AppSidebar() {
       <div className="px-5 pt-6 pb-5 border-b border-border">
         <Link href="/" className="flex items-center gap-2 group">
           <CanaryLogoIcon size={24} />
-          <span className="font-display text-lg font-semibold text-text-primary">
+          <span className="font-display text-lg text-text-primary">
             Canary
           </span>
         </Link>

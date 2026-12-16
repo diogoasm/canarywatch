@@ -24,7 +24,7 @@ export default function NotFound() {
         <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mt-8">
           404
         </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold text-text-primary mt-4">
+        <h1 className="font-display text-4xl sm:text-5xl text-text-primary mt-4">
           This page flew away.
         </h1>
         <p className="font-body text-base text-text-secondary mt-4">

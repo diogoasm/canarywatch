@@ -146,7 +146,7 @@ export default function MarketMovers({
       <div className={innerClassName}>
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-5">
           {heading ?? (
-            <h2 className="font-display text-xl font-semibold text-text-primary">
+            <h2 className="font-display text-xl text-text-primary">
               Market movers
             </h2>
           )}
