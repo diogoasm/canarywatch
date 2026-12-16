@@ -14,21 +14,22 @@ import { toTime, type DailyClose } from "@/lib/intelStory";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NAV_HEIGHT = 64; // the sticky navbar
 
-// Scroll progress (0–1) → the day the line has reached. The flat stretch
-// holds on the sale while the canary turns red.
-const START = "2026-01-02";
+// Scroll progress (0–1) → the day the line has reached. It opens with
+// January already drawn (the purchase on the 27th showing), so the first
+// screen has a story to it. The flat stretch holds on the sale while the
+// canary turns red.
+const START = "2026-01-30";
 const END = "2026-05-29";
 const TIMELINE: [progress: number, date: string][] = [
   [0, START],
-  [0.06, START],
-  [0.24, "2026-01-27"], // bought
-  [0.5, "2026-04-21"], // sold
-  [0.62, "2026-04-21"],
-  [0.8, "2026-04-30"], // through earnings to the peak
-  [0.95, END],
+  [0.04, START],
+  [0.4, "2026-04-21"], // sold
+  [0.52, "2026-04-21"],
+  [0.72, "2026-04-30"], // through earnings to the peak
+  [0.9, END],
   [1, END],
 ];
-const RED_AT = 0.55;
+const RED_AT = 0.45;
 
 function dayAt(progress: number): number {
   for (let i = 1; i < TIMELINE.length; i++) {
@@ -68,7 +69,7 @@ const BEATS: { at: string | number; text: React.ReactNode }[] = [
     ),
   },
   {
-    at: 0.9,
+    at: 0.84,
     text: (
       <>
         I hadn&apos;t looked at the date. A tool that knew what I held would have told me. So I
@@ -169,14 +170,16 @@ export default function IntelStory({ closes }: { closes: DailyClose[] | null }) 
   return (
     <section ref={sectionRef} id="why" className="scroll-mt-16 border-t border-border h-[340vh]">
       <div className="sticky top-16 h-[calc(100vh-4rem)] flex items-center">
-        <div className="max-w-6xl w-full mx-auto px-8 py-10">
+        <div className="max-w-6xl w-full mx-auto px-8 py-8">
           <Heading />
-          <div className="mt-10 grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 items-center">
-            <div className="relative font-body text-lg text-text-primary leading-relaxed space-y-5">
+          {/* Top-aligned: the story's later paragraphs are already laid out
+              (invisible), and centring against them pushed the chart down. */}
+          <div className="mt-8 grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 items-start">
+            <div className="relative pt-10 font-body text-lg text-text-primary leading-relaxed space-y-5">
               <p
                 aria-hidden
-                className="absolute -top-8 font-body text-sm text-text-secondary transition-opacity duration-300"
-                style={{ opacity: progress < 0.05 ? 1 : 0 }}
+                className="absolute top-0 font-body text-sm text-text-secondary transition-opacity duration-300"
+                style={{ opacity: progress < 0.03 ? 1 : 0 }}
               >
                 Scroll to play back the trade.
               </p>
@@ -203,7 +206,7 @@ export default function IntelStory({ closes }: { closes: DailyClose[] | null }) 
               closes={closes!}
               cursor={cursor}
               canaryRed={progress >= RED_AT}
-              className="h-[min(26rem,calc(100vh-18rem))]"
+              className="h-[min(30rem,calc(100vh-16rem))]"
             />
           </div>
         </div>

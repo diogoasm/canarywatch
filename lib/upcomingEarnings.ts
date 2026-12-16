@@ -1,4 +1,6 @@
+import { resolveEarningsCanary } from "@/lib/canary";
 import { daysUntil } from "@/lib/utils";
+import type { CanaryStatus } from "@/types";
 import { wellKnownName, wellKnownRank } from "@/lib/wellKnown";
 
 // Who reports soon, for the homepage: the hero's example canaries and the
@@ -24,6 +26,9 @@ export interface HeroExample {
   ticker: string;
   name: string;
   earnings_date: string | null;
+  /** Worked out once, on the server, so the page and the browser agree. */
+  status: CanaryStatus;
+  reason: string;
 }
 
 function isoDay(offsetDays: number): string {
@@ -89,15 +94,19 @@ export function pickHeroExamples(upcoming: UpcomingEarning[]): HeroExample[] {
   const yellow = upcoming.find((e) => inDays(e) >= 8 && inDays(e) <= WINDOW_DAYS);
 
   const reporting = new Set(upcoming.map((e) => e.ticker));
-  const greys = GREY_POOL.filter((t) => !reporting.has(t)).map((ticker) => ({
+  const example = (ticker: string, name: string, date: string | null): HeroExample => ({
     ticker,
-    name: wellKnownName(ticker) ?? ticker,
-    earnings_date: null,
-  }));
+    name,
+    earnings_date: date,
+    ...resolveEarningsCanary(date),
+  });
+  const greys = GREY_POOL.filter((t) => !reporting.has(t)).map((t) =>
+    example(t, wellKnownName(t) ?? t, null)
+  );
 
   const flagged = [red, yellow]
     .filter((e): e is UpcomingEarning => Boolean(e))
-    .map((e) => ({ ticker: e.ticker, name: e.name, earnings_date: e.date }));
+    .map((e) => example(e.ticker, e.name, e.date));
 
   // red, grey, yellow, grey
   const examples: HeroExample[] = [];
@@ -109,11 +118,27 @@ export function pickHeroExamples(upcoming: UpcomingEarning[]): HeroExample[] {
   return examples.slice(0, 4);
 }
 
-/** The 6–8 best-known companies reporting in the next seven days, by date. */
-export function pickThisWeek(upcoming: UpcomingEarning[], max = 8): UpcomingEarning[] {
-  const lastDay = isoDay(6);
-  return upcoming
-    .filter((e) => e.date >= isoDay(0) && e.date <= lastDay)
-    .slice(0, max) // already best known first
-    .sort((a, b) => a.date.localeCompare(b.date) || byRank(a, b));
+export interface EarningsStrip {
+  entries: UpcomingEarning[];
+  /** How far ahead it looks: a week, or two when the week is quiet. */
+  days: 7 | 14;
+}
+
+/**
+ * The 6–8 best-known companies reporting in the next seven days, by date.
+ * If they fall on fewer than three days, it looks two weeks ahead instead,
+ * so the strip isn't nearly empty.
+ */
+export function pickEarningsStrip(upcoming: UpcomingEarning[], max = 8): EarningsStrip {
+  const within = (days: number) => {
+    const first = isoDay(0);
+    const last = isoDay(days - 1);
+    return upcoming
+      .filter((e) => e.date >= first && e.date <= last)
+      .slice(0, max) // already best known first
+      .sort((a, b) => a.date.localeCompare(b.date) || byRank(a, b));
+  };
+  const week = within(7);
+  if (new Set(week.map((e) => e.date)).size >= 3) return { entries: week, days: 7 };
+  return { entries: within(14), days: 14 };
 }

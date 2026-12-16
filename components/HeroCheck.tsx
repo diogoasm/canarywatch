@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useAnimationControls,
-  useReducedMotion,
-} from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Button from "@/components/Button";
 import CanaryIcon from "@/components/CanaryIcon";
 import StockSearch from "@/components/StockSearch";
@@ -131,15 +126,22 @@ interface Shown {
   name: string;
   status: CanaryStatus;
   reason: string;
+  /** How the bird moves: still, listening while we check, or hopping at the answer. */
+  motion: "still" | "listening" | "answer";
 }
 
 function shownFor(check: Check | null, example: HeroExample | undefined): Shown | null {
   if (check) {
     const { stock } = check;
-    const base = { key: `check-${check.id}`, ticker: stock.ticker, name: stock.company_name };
+    const base = {
+      key: `check-${check.id}`,
+      ticker: stock.ticker,
+      name: stock.company_name,
+      motion: "answer" as const,
+    };
     switch (check.state) {
       case "loading":
-        return { ...base, status: "grey", reason: "Checking…" };
+        return { ...base, status: "grey", reason: "Checking…", motion: "listening" };
       case "done":
         return { ...base, ...resolveEarningsCanary(check.data.next_earnings_date) };
       case "limited":
@@ -151,12 +153,68 @@ function shownFor(check: Check | null, example: HeroExample | undefined): Shown 
     }
   }
   if (!example) return null;
+  // The example's status comes from the server with the page, so what's
+  // drawn here never disagrees with the HTML it was built from.
   return {
     key: `example-${example.ticker}`,
     ticker: example.ticker,
     name: example.name,
-    ...resolveEarningsCanary(example.earnings_date),
+    status: example.status,
+    reason: example.reason,
+    motion: "still",
   };
+}
+
+const BIRD_SIZE = "w-[120px] h-[120px] lg:w-[200px] lg:h-[200px]";
+
+const BIRD_MOTION = {
+  still: undefined,
+  // Head cocked, listening, while we check.
+  listening: {
+    rotate: [0, -7, 5, -7, 0],
+    transition: { duration: 1.4, repeat: Infinity, ease: "easeInOut" as const },
+  },
+  // A hop when the answer lands.
+  answer: {
+    y: [0, -26, 0, -8, 0],
+    rotate: [0, -10, 6, -2, 0],
+    transition: { duration: 0.8, ease: "easeOut" as const },
+  },
+};
+
+function CanaryUnit({ shown, reduce }: { shown: Shown; reduce: boolean }) {
+  const longTicker = shown.ticker.length > 5;
+  return (
+    <motion.div
+      initial={reduce ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.25, ease: "easeOut" }}
+      className="flex items-center gap-5 sm:gap-8"
+    >
+      <motion.div
+        animate={reduce ? undefined : BIRD_MOTION[shown.motion]}
+        className="shrink-0"
+        style={{ transformOrigin: "50% 85%" }}
+      >
+        <CanaryIcon status={shown.status} size={200} svgClassName={BIRD_SIZE} />
+      </motion.div>
+      <div className="min-w-0 flex-1">
+        <p
+          className={`font-mono font-medium tracking-tight leading-none text-text-primary ${
+            longTicker ? "text-4xl lg:text-6xl" : "text-5xl lg:text-7xl"
+          }`}
+        >
+          {shown.ticker}
+        </p>
+        <p className="mt-2 font-body text-sm text-text-secondary truncate">{shown.name}</p>
+        <p
+          className={`mt-3 min-h-[3.5rem] lg:min-h-[5rem] font-display text-xl lg:text-3xl leading-snug ${INK[shown.status]}`}
+        >
+          {shown.reason}
+        </p>
+      </div>
+    </motion.div>
+  );
 }
 
 // ─── The hero ──────────────────────────────────────────────────────────────
@@ -170,7 +228,6 @@ export default function HeroCheck({
   examples: HeroExample[];
 }) {
   const reduce = useReducedMotion();
-  const canary = useAnimationControls();
   const [index, setIndex] = useState(0);
   const [check, setCheck] = useState<Check | null>(null);
   const latest = useRef(0);
@@ -202,26 +259,6 @@ export default function HeroCheck({
     return () => clearTimeout(timer);
   }, [cycling, index, examples.length]);
 
-  // The canary reacts: it cocks its head while checking, and hops when the
-  // answer lands.
-  const state = check?.state;
-  useEffect(() => {
-    if (reduce || !state) return;
-    if (state === "loading") {
-      canary.start({
-        rotate: [0, -7, 5, -7, 0],
-        transition: { duration: 1.4, repeat: Infinity, ease: "easeInOut" },
-      });
-    } else {
-      canary.stop();
-      canary.start({
-        y: [0, -26, 0, -8, 0],
-        rotate: [0, -10, 6, -2, 0],
-        transition: { duration: 0.8, ease: "easeOut" },
-      });
-    }
-  }, [state, reduce, canary]);
-
   async function run(stock: StockSearchResult) {
     const id = ++latest.current;
     setCheck({ state: "loading", stock, id });
@@ -249,8 +286,6 @@ export default function HeroCheck({
 
   const shown = shownFor(check, examples[index]);
   const parts = check?.state === "done" ? dcfParts(check.data.dcf, check.data.price) : null;
-  const longTicker = (shown?.ticker.length ?? 0) > 5;
-  const fade = { duration: reduce ? 0 : 0.2 };
 
   // What a screen reader hears once their check is back. The cycling
   // examples are never announced.
@@ -298,55 +333,14 @@ export default function HeroCheck({
         </p>
 
         {shown ? (
-          <div className="flex items-center gap-5 sm:gap-8">
-            <motion.div animate={canary} className="shrink-0" style={{ transformOrigin: "50% 85%" }}>
-              <CanaryIcon
-                status={shown.status}
-                smooth
-                size={200}
-                svgClassName="w-[120px] h-[120px] lg:w-[200px] lg:h-[200px]"
-              />
-            </motion.div>
-
-            <div className="min-w-0 flex-1">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={shown.key}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={fade}
-                >
-                  <p
-                    className={`font-mono font-medium tracking-tight leading-none text-text-primary ${
-                      longTicker ? "text-4xl lg:text-6xl" : "text-5xl lg:text-7xl"
-                    }`}
-                  >
-                    {shown.ticker}
-                  </p>
-                  <p className="mt-2 font-body text-sm text-text-secondary truncate">
-                    {shown.name}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-              {/* Keyed by the reason so a new one fades in. The date math can
-                  differ by a day between the hourly build and the reader. */}
-              <motion.p
-                key={`${shown.key}-${shown.reason}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={fade}
-                suppressHydrationWarning
-                className={`mt-3 min-h-[3.5rem] lg:min-h-[5rem] font-display text-xl lg:text-3xl leading-snug ${INK[shown.status]}`}
-              >
-                {shown.reason}
-              </motion.p>
-            </div>
-          </div>
+          // One unit: colour, ticker and reason always come from the same
+          // state and change in the same frame. A new stock (or a new answer
+          // for theirs) replaces the whole unit, which then fades in.
+          <CanaryUnit key={`${shown.key}|${shown.status}|${shown.reason}`} shown={shown} reduce={Boolean(reduce)} />
         ) : (
           // The calendar couldn't be read: an empty canary, waiting.
           <div className="flex items-center gap-5 sm:gap-8">
-            <CanaryIcon status="grey" size={200} svgClassName="w-[120px] h-[120px] lg:w-[200px] lg:h-[200px]" />
+            <CanaryIcon status="grey" size={200} svgClassName={BIRD_SIZE} />
             <p className="font-display text-xl lg:text-3xl leading-snug text-text-secondary">
               Type a stock to see its canary.
             </p>

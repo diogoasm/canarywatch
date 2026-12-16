@@ -13,8 +13,8 @@ import { CANARY_MEANING } from "@/lib/canary";
 import type { DailyClose } from "@/lib/intelStory";
 import {
   getUpcomingEarnings,
+  pickEarningsStrip,
   pickHeroExamples,
-  pickThisWeek,
 } from "@/lib/upcomingEarnings";
 
 export const metadata: Metadata = {
@@ -136,7 +136,7 @@ export default async function Home() {
       </section>
 
       {/* ── This week's earnings ─────────────────────────────────────────── */}
-      {upcoming && <EarningsWeek entries={pickThisWeek(upcoming)} />}
+      {upcoming && <EarningsWeek strip={pickEarningsStrip(upcoming)} />}
 
       {/* ── Close ────────────────────────────────────────────────────────── */}
       <section className="on-dark bg-[#1A1A1A]">

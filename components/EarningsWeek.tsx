@@ -1,10 +1,9 @@
-import CanaryIcon from "@/components/CanaryIcon";
-import { resolveEarningsCanary } from "@/lib/canary";
-import type { ReportTime, UpcomingEarning } from "@/lib/upcomingEarnings";
+import type { EarningsStrip, ReportTime, UpcomingEarning } from "@/lib/upcomingEarnings";
 
-// "This week's earnings" on the homepage: a calendar strip, one column per
-// trading day of the next seven, like the listings page of a newspaper.
-// Phones get one row per day.
+// "This week's earnings" on the homepage: a calendar strip of the days on
+// which well-known companies report, like the listings page of a newspaper.
+// Only days with a report get a column; today's is marked. Phones get one
+// row per day.
 
 const WHEN: Record<ReportTime, string | null> = {
   bmo: "Before the open",
@@ -16,69 +15,62 @@ const WHEN: Record<ReportTime, string | null> = {
 const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
 
-function nextDays(count: number): string[] {
-  const days: string[] = [];
-  const d = new Date();
-  for (let i = 0; i < count; i++) {
-    days.push(d.toISOString().slice(0, 10));
-    d.setUTCDate(d.getUTCDate() + 1);
-  }
-  return days;
-}
-
 function Entry({ entry }: { entry: UpcomingEarning }) {
-  const { status, reason } = resolveEarningsCanary(entry.date);
   const when = WHEN[entry.hour];
   return (
-    <li className="flex items-start gap-2.5 py-3 first:pt-0">
-      <span className="shrink-0 mt-0.5">
-        <CanaryIcon status={status} size={20} pulse={false} />
-        <span className="sr-only">{reason}</span>
-      </span>
-      <div className="min-w-0">
-        <p className="font-mono text-sm font-bold text-text-primary">{entry.ticker}</p>
-        <p className="font-body text-sm text-text-primary leading-snug">{entry.name}</p>
-        {when && <p className="mt-0.5 font-body text-xs text-text-secondary">{when}</p>}
-      </div>
+    <li className="py-3 first:pt-0">
+      <p className="font-mono text-sm font-bold text-text-primary">{entry.ticker}</p>
+      <p className="font-body text-sm text-text-primary leading-snug">{entry.name}</p>
+      {when && <p className="mt-0.5 font-body text-xs text-text-secondary">{when}</p>}
     </li>
   );
 }
 
-export default function EarningsWeek({ entries }: { entries: UpcomingEarning[] }) {
-  // Trading days, plus any weekend day that somehow has a report.
-  const reporting = new Set(entries.map((e) => e.date));
-  const days = nextDays(7).filter((d) => {
-    const weekday = new Date(`${d}T00:00:00Z`).getUTCDay();
-    return (weekday !== 0 && weekday !== 6) || reporting.has(d);
-  });
+export default function EarningsWeek({ strip }: { strip: EarningsStrip }) {
+  const { entries, days: span } = strip;
+  const today = new Date().toISOString().slice(0, 10);
+  const days = Array.from(new Set(entries.map((e) => e.date))).sort();
+  // Up to five columns fit from tablet width; more wait for a laptop.
+  const wide = days.length > 5;
+  const grid = wide ? "lg:grid lg:gap-x-6" : "md:grid md:gap-x-6";
+  const column = wide
+    ? "lg:block lg:py-0 lg:pb-6 lg:border-b-0"
+    : "md:block md:py-0 md:pb-6 md:border-b-0";
 
   return (
     <section className="border-t border-border">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
         <h2 className="font-mono text-xs font-normal uppercase tracking-widest text-text-secondary mb-3">
-          This week&apos;s earnings
+          {span === 7 ? "This week's earnings" : "Earnings in the next two weeks"}
         </h2>
         <p className="font-body text-base text-text-primary">
-          Well-known companies reporting in the next seven days.
+          Well-known companies reporting in the next {span === 7 ? "seven days" : "two weeks"}.
         </p>
 
         {entries.length === 0 ? (
           <p className="mt-8 pt-6 border-t-2 border-text-primary font-body text-sm text-text-secondary">
-            None of the big names report in the next seven days.
+            None of the big names report in the next two weeks.
           </p>
         ) : (
-          <ol
-            className="mt-8 border-t-2 border-text-primary md:grid md:divide-x divide-border"
-            style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
-          >
+          <ol className={`mt-8 ${grid}`} style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
             {days.map((d) => {
-              const today = entries.filter((e) => e.date === d);
+              const isToday = d === today;
               return (
                 <li
                   key={d}
-                  className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-4 border-b border-border md:block md:py-0 md:pb-6 md:border-b-0 md:px-4 md:first:pl-0 md:last:pr-0"
+                  aria-current={isToday ? "date" : undefined}
+                  className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 py-4 border-t-2 ${
+                    isToday ? "border-canary" : "border-text-primary"
+                  } ${column}`}
                 >
-                  <h3 className="font-body md:pt-4 md:pb-4 md:mb-3 md:border-b md:border-border">
+                  <h3 className={`font-body ${wide ? "lg:pt-4 lg:pb-4 lg:mb-3" : "md:pt-4 md:pb-4 md:mb-3"}`}>
+                    {/* Every column keeps the label's line, so the day names
+                        line up across the strip. */}
+                    <span
+                      className={`${isToday ? "block" : wide ? "hidden lg:block" : "hidden md:block"} min-h-[1.25rem] font-mono text-[11px] uppercase tracking-widest text-gold-ink`}
+                    >
+                      {isToday ? "Today" : ""}
+                    </span>
                     <span className="block font-display text-lg md:text-xl font-bold text-text-primary leading-tight">
                       {day(d, { weekday: "short" })}
                     </span>
@@ -86,15 +78,13 @@ export default function EarningsWeek({ entries }: { entries: UpcomingEarning[] }
                       {day(d, { day: "numeric", month: "short" })}
                     </span>
                   </h3>
-                  {today.length > 0 ? (
-                    <ul className="divide-y divide-border">
-                      {today.map((entry) => (
+                  <ul className="divide-y divide-border">
+                    {entries
+                      .filter((e) => e.date === d)
+                      .map((entry) => (
                         <Entry key={entry.ticker} entry={entry} />
                       ))}
-                    </ul>
-                  ) : (
-                    <p className="font-body text-sm text-text-secondary">No big names</p>
-                  )}
+                  </ul>
                 </li>
               );
             })}

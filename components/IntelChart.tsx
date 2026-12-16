@@ -105,9 +105,15 @@ export default function IntelChart({
   ];
 
   function renderChart(width: number, height: number) {
-    const prices = closes.map((c) => c.close);
+    // While it plays, the price scale fits what's been drawn so far, so the
+    // early months fill the chart and the scale opens up as the price climbs.
+    const drawn =
+      cursor === undefined ? closes : closes.filter((c, i) => i === 0 || toTime(c.date) <= t);
+    const prices = drawn.map((c) => c.close);
     const low = Math.min(...prices) * 0.9;
-    const high = Math.max(...prices);
+    const top = Math.max(...prices);
+    // Room above the line for the canary that lands on the sale.
+    const high = cursor === undefined ? top : top + (top - low) * 0.15;
     const start = toTime(closes[0].date);
     const end = toTime(closes[closes.length - 1].date);
     const baseline = height - PAD_BOTTOM;
@@ -195,7 +201,9 @@ export default function IntelChart({
             <text x={x(bought.date) + 10} y={y(bought.close) + 18} style={appear(reached(bought.date))}>
               {BOUGHT_LABEL}
             </text>
-            <text x={soldX - 8} y={soldY - 20} textAnchor="end" style={appear(reached(sold.date))}>
+            {/* Below and right of the sale: the line peaks just before it and
+                climbs just after it, but never passes under it. */}
+            <text x={soldX + 10} y={soldY + 18} style={appear(reached(sold.date))}>
               {SOLD_LABEL}
             </text>
             <text x={earningsX - 6} y={12} textAnchor="end" style={{ ...appear(reached(earnings.date)), fill: RED_INK }}>

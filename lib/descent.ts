@@ -1,7 +1,9 @@
 // The homepage's descent: the background darkens from the paper (#F7F5F0)
-// to the closing section's near-black (#1A1A1A) as you scroll, like going
-// down a mine. One colour fills the screen at a time, and every text colour
-// is worked out against it so it keeps 4.5:1, wherever the scroll is.
+// through sand and a deep brown to the closing section's near-black
+// (#1A1A1A) as you scroll, like going down a mine. Warm all the way, so it
+// never passes through a flat grey. One colour fills the screen at a time,
+// and every text colour is worked out against it so it keeps 4.5:1,
+// wherever the scroll is.
 //
 // Text is dark until the background passes the point where light text reads
 // better, then light. Around that point only pure black or white reach 4.5:1,
@@ -39,8 +41,24 @@ function readable(preferred: Rgb, limit: Rgb, bg: Rgb): Rgb {
   return limit;
 }
 
-const PAPER = hex("#F7F5F0");
-const NIGHT = hex("#1A1A1A");
+// Depth (0 = the surface, 1 = the bottom) → background.
+const PATH: [depth: number, color: Rgb][] = [
+  [0, hex("#F7F5F0")], // paper
+  [0.2, hex("#E9DFCD")], // sand
+  [0.75, hex("#4A3B2C")], // deep brown
+  [1, hex("#1A1A1A")], // the closing section
+];
+
+function backgroundAt(depth: number): Rgb {
+  for (let i = 1; i < PATH.length; i++) {
+    const [d1, c1] = PATH[i];
+    if (depth <= d1) {
+      const [d0, c0] = PATH[i - 1];
+      return mix(c0, c1, (depth - d0) / (d1 - d0));
+    }
+  }
+  return PATH[PATH.length - 1][1];
+}
 
 // Each text colour on the light page, and the one it becomes on the dark.
 const TOKENS: Record<string, [light: string, dark: string]> = {
@@ -51,13 +69,9 @@ const TOKENS: Record<string, [light: string, dark: string]> = {
   "--ink-green": ["#1E7650", "#6FD3A0"],
 };
 
-/** Reaches the near-black a little before the bottom, where the closing section is. */
-const DARK_BY = 0.92;
-
-/** The CSS variables for a scroll position, 0 (top) to 1 (bottom). */
-export function descentColors(progress: number): Record<string, string> {
-  const t = Math.min(1, Math.max(0, progress / DARK_BY));
-  const bg = mix(PAPER, NIGHT, t);
+/** The CSS variables for a depth, 0 (the surface) to 1 (the bottom). */
+export function descentColors(depth: number): Record<string, string> {
+  const bg = backgroundAt(Math.min(1, Math.max(0, depth)));
   const darkText = contrast(BLACK, bg) >= contrast(WHITE, bg);
   const limit = darkText ? BLACK : WHITE;
 
